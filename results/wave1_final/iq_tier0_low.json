@@ -1,0 +1,222 @@
+{
+  "schema": "openllms-iq-standard/1.0",
+  "id": "dgx-spark-4x-ds1214-w1-clean-t0-t0",
+  "machine_id": "dgx-spark-4x",
+  "date": "2026-12-15",
+  "started_at": "2026-12-15T22:01:56Z",
+  "finished_at": "2026-12-15T22:08:27Z",
+  "tier": 0,
+  "seed": 20261202,
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "label": "ds1214-w1-clean-t0",
+  "pack": "Stock 1214 (FP8/BF16 decode, PF_MOE_FP4=1, Stock nvcc)",
+  "engine": "Pico v2 Wave 1 Clean (1214 encoding + /v1/messages + batch-pf + copy-self)",
+  "effort": "low",
+  "harness": "inspect_ai 0.3.295 + inspect_evals 0.30.0",
+  "serving_config": {
+    "concurrency": 32,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "max_tokens": 16384
+  },
+  "summary": {
+    "composite_index": 90.66,
+    "n_pillars": 2,
+    "n_samples": 228,
+    "humaneval_rush_score_pct": 96.95,
+    "humaneval_rush_wall_s": 344.0,
+    "humaneval_rush_tps": 226.3,
+    "wall_clock_s": 391.87,
+    "overall_comp_tps": 232.3,
+    "prompt_tokens": 70425,
+    "completion_tokens": 91020,
+    "reasoning_tokens": 70958,
+    "avg_completion_tokens": 399.2,
+    "total_tokens": 163311,
+    "dsml_leaks": 0,
+    "dsml_leak_rate_pct": 0.0,
+    "empty_replies": 0,
+    "truncations": 0,
+    "token_limit_kills": 0,
+    "sample_errors": 0
+  },
+  "pillars": {
+    "humaneval_rush": {
+      "pillar": "Coding + Rush",
+      "score_pct": 96.95,
+      "n": 164,
+      "wall_clock_s": 344.0,
+      "components": [
+        "humaneval_rush"
+      ]
+    },
+    "bfcl_smoke": {
+      "pillar": "Tool Calling",
+      "score_pct": 84.38,
+      "n": 64,
+      "wall_clock_s": 46.0,
+      "components": [
+        "bfcl_smoke"
+      ]
+    }
+  },
+  "benchmarks": [
+    {
+      "id": "humaneval_rush",
+      "pillar": "Coding + Rush",
+      "pillar_group": "humaneval_rush",
+      "name": "HumanEval-164 Rush",
+      "status": "success",
+      "n_target": 164,
+      "n_scored": 164,
+      "score_pct": 96.95,
+      "stderr_pct": 1.35,
+      "wall_clock_s": 344.0,
+      "agg_completion_tps": 226.3,
+      "prompt_tokens": 29636,
+      "completion_tokens": 77856,
+      "reasoning_tokens": 66267,
+      "avg_completion_tokens": 474.7,
+      "total_tokens": 109358,
+      "dsml_leaks": 0,
+      "empty_replies": 0,
+      "truncations": 0,
+      "token_limit_kills": 0,
+      "sample_errors": 0,
+      "metrics": {
+        "accuracy": 96.95,
+        "verify.accuracy": 96.95,
+        "stderr": 1.35,
+        "verify.stderr": 1.35
+      }
+    },
+    {
+      "id": "bfcl_smoke",
+      "pillar": "Tool Calling",
+      "pillar_group": "bfcl_smoke",
+      "name": "BFCL v3 Smoke (64 stratified)",
+      "status": "success",
+      "n_target": 64,
+      "n_scored": 64,
+      "score_pct": 84.38,
+      "stderr_pct": 4.57,
+      "wall_clock_s": 46.0,
+      "agg_completion_tps": 286.2,
+      "prompt_tokens": 40789,
+      "completion_tokens": 13164,
+      "reasoning_tokens": 4691,
+      "avg_completion_tokens": 205.7,
+      "total_tokens": 53953,
+      "dsml_leaks": 0,
+      "empty_replies": 0,
+      "truncations": 0,
+      "token_limit_kills": 0,
+      "sample_errors": 0,
+      "metrics": {
+        "accuracy": 84.38,
+        "bfcl_scorer.accuracy": 84.38,
+        "stderr": 4.57,
+        "bfcl_scorer.stderr": 4.57,
+        "all": 84.38,
+        "bfcl_scorer.all": 84.38,
+        "irrelevance_acc": 87.5,
+        "bfcl_scorer.irrelevance_acc": 87.5,
+        "live_multiple_acc": 87.5,
+        "bfcl_scorer.live_multiple_acc": 87.5,
+        "live_parallel_acc": 87.5,
+        "bfcl_scorer.live_parallel_acc": 87.5,
+        "live_simple_acc": 87.5,
+        "bfcl_scorer.live_simple_acc": 87.5,
+        "multiple_acc": 87.5,
+        "bfcl_scorer.multiple_acc": 87.5,
+        "parallel_acc": 100.0,
+        "bfcl_scorer.parallel_acc": 100.0,
+        "parallel_multiple_acc": 75.0,
+        "bfcl_scorer.parallel_multiple_acc": 75.0,
+        "simple_python_acc": 62.5,
+        "bfcl_scorer.simple_python_acc": 62.5,
+        "all2": 4.57,
+        "bfcl_scorer.all2": 4.57,
+        "irrelevance_sterr": 12.5,
+        "bfcl_scorer.irrelevance_sterr": 12.5,
+        "live_multiple_sterr": 12.5,
+        "bfcl_scorer.live_multiple_sterr": 12.5,
+        "live_parallel_sterr": 12.5,
+        "bfcl_scorer.live_parallel_sterr": 12.5,
+        "live_simple_sterr": 12.5,
+        "bfcl_scorer.live_simple_sterr": 12.5,
+        "multiple_sterr": 12.5,
+        "bfcl_scorer.multiple_sterr": 12.5,
+        "parallel_sterr": 0.0,
+        "bfcl_scorer.parallel_sterr": 0.0,
+        "parallel_multiple_sterr": 16.37,
+        "bfcl_scorer.parallel_multiple_sterr": 16.37,
+        "simple_python_sterr": 18.3,
+        "bfcl_scorer.simple_python_sterr": 18.3
+      },
+      "breakdown": {
+        "irrelevance": {
+          "n": 8,
+          "correct": 7,
+          "pct": 87.5
+        },
+        "live_multiple": {
+          "n": 8,
+          "correct": 7,
+          "pct": 87.5
+        },
+        "live_parallel": {
+          "n": 8,
+          "correct": 7,
+          "pct": 87.5
+        },
+        "live_simple": {
+          "n": 8,
+          "correct": 7,
+          "pct": 87.5
+        },
+        "multiple": {
+          "n": 8,
+          "correct": 7,
+          "pct": 87.5
+        },
+        "parallel": {
+          "n": 8,
+          "correct": 8,
+          "pct": 100.0
+        },
+        "parallel_multiple": {
+          "n": 8,
+          "correct": 6,
+          "pct": 75.0
+        },
+        "simple_python": {
+          "n": 8,
+          "correct": 5,
+          "pct": 62.5
+        }
+      }
+    }
+  ],
+  "truncation_forensics": {
+    "humaneval_rush": {
+      "non_truncated_n": 164,
+      "non_truncated_correct": 159,
+      "non_truncated_pct": 96.95,
+      "truncated_n": 0,
+      "truncated_correct": 0,
+      "server_truncations": 0,
+      "harness_token_limit_kills": 0
+    },
+    "bfcl_smoke": {
+      "non_truncated_n": 64,
+      "non_truncated_correct": 54,
+      "non_truncated_pct": 84.38,
+      "truncated_n": 0,
+      "truncated_correct": 0,
+      "server_truncations": 0,
+      "harness_token_limit_kills": 0
+    }
+  },
+  "notes": ""
+}
