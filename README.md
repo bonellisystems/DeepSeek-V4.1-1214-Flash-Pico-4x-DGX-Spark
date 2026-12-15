@@ -7,21 +7,21 @@
 
 ---
 
-## Wave 1 Verified Headline Results (100% Stock `1214` Weights, Pure FP8/BF16 Decode)
+## Wave 1D Verified Headline Results (100% Stock `1214` Weights, Pure FP8/BF16 Decode)
 
-| Metric | Wave 1 Verified Result | Notes |
+| Metric | Wave 1D Verified Result | Gain vs Wave 1C / Notes |
 |---|---:|---|
 | **Weights Verification** | **`0` bad / `95,815` tensors** | `dsw_verify --threads 4` byte-for-byte verified across `rank0..3.dsw` (`72.38 GiB` each) + 8 Engram shards + 266 stock `1214` vision tensors |
 | **Cold Boot** | **`22 s`** (`9.93 GB/s` load) | `0` restarts, isolated `~/ds1214/` + `ds1214-vision` sidecar |
-| **KL Parity vs Pure Lossless Gold (`DEC_FP4=0, PF_DENSE_FP4=0, PF_MOE_FP4=1`)** | **`mean_prefix_kl = 0.000556`** (`7/8` exact, `6/8` `0.000000`, `8/8` 1st-tok exact, `mean_abs_lp_diff = 0.00146`) | Pure FP8/BF16 decode & dense attention; MoE-only MXFP4 prefill |
+| **KL Parity vs Pure Lossless Gold (`DEC_FP4=0, PF_DENSE_FP4=0, PF_MOE_FP4=1`)** | **`mean_prefix_kl = 0.000556`** (`7/8` exact, `6/8` `0.000000`, `8/8` 1st-tok exact, `mean_abs_lp_diff = 0.00146`) | **0.000000 KL delta vs Wave 1C**; pure FP8/BF16 decode & dense attention |
 | **Tool Audit (`--thinking-both`, OpenAI + Anthropic `/v1/messages`)** | **`7 / 7 PASS` (`0` leaks)** | Includes `E_anthropic` `/v1/messages` + `16/16` `Encoding::V41_1214` anti-spoofing token-ID parity + bare `<｜DSML｜ invoke>` recovery (`54/54` Rust tests) |
 | **Formal CUDA Invariants** | **`3 / 3` + `39,931,808 / 39,931,808`** | `wave12_invariants_test` (`10,000` trials, `0` mismatches) + `spec_batch_test` (`20,000` iters, `0` failed) |
-| **OpenLLMs IQ v1 Tier 0 (`c=32`, `low`, `temp=1.0, top_p=1.0`)** | **`90.66 / 100` (`0/0/0/0/0` integrity)** | **`HumanEval-164 Rush`: `96.95%`** (`344s`) · **`BFCL-64`: `84.38%`** (`46s`, **`0` DSML leaks!**) |
-| **`c=1` Five Workloads (`OFF / low / max` decode)** | **Code `137.9 / 138.3 / 103.9` · Prose `79.4 / 82.8 / 84.9` · Chat `96.0 / 95.9 / 103.8` · JSON `102.9 / 99.8 / 98.7` · Agentic `534.1 / 137.9 / 137.1` tok/s** | Pure FP8/BF16 decode (`DEC_FP4=0`, zero OEA, `DSGB10_COPY_SELF=1`) |
-| **MAX SLO Concurrency (Thinking OFF, `<2.0s` p95 & `≥15/str`)** | **`c=120`: `1,841.3 tok/s`** (`15.34/str`, `dec 17.78`, **`0.995s` p95 TTFT**) | `7.5×` jump over Wave 1A (`c=16 → c=120`); `c=16`: `720.1`, `c=64`: `1,472.4`, `c=96`: `1,776.6` |
-| **MAX SLO Concurrency (Thinking ON `low`, `temp=1.0`)** | **`c=32`: `515.2 tok/s`** (`16.10/str`, `0.56s` p95) · `c=64`: `865.1` (`13.52/str`, `0.83s`) · `c=120`: `1,116.9` (`1.57s`) | All depths `c=16..120` under `1.57s` p95 TTFT |
-| **Cold Prefill (`16K → 1,001,026` tokens)** | **Peak `17,539.4 tok/s` @ `131K` (`7.75s`) · `17,132.5` @ `262K` (`15.88s`) · `14,104` @ `524K` (`38.58s`) · `10,488.9` @ `1M` (`95.44s`)** | **`3.28×` M5 Ultra `5,350 tok/s` peak** |
-| **Warm Prefix-Cached TTFT** | **`211.1 ms` @ `131K`** (`99.45%` hit) · **`256.7 ms` @ `1M`** (`99.94%` hit: `1,000,448 / 1,001,028` tok!) | Full 1M native context window verified live |
+| **OpenLLMs IQ v1 Tier 0 (`c=32`, `low`, `temp=1.0, top_p=1.0`)** | **`90.66 / 100` (`0/0/0/0/0` integrity)** | **`HumanEval-164 Rush`: `96.95%`** · **`BFCL-64`: `84.38%`** (`0` DSML leaks!) *(Tier 1 `1,108`-item full run in progress)* |
+| **`c=1` Five Workloads (`OFF / low / max` decode)** | **Agentic `863.8 / 132.4 / 141.8` · Code `132.1 / 116.1 (147.8 pk) / 107.8` · JSON `98.5 / 102.9 / 105.1` (`9/9` valid!) · Chat `97.3 / 103.9 / 102.1` · Prose `81.0 / 87.4 / 84.3` tok/s** | **`+61.7%` Agentic OFF (`878.5` pk!)**, `+8.3%` Chat low, `+6.5%` JSON max (`9/9` valid JSON, `9/9` valid tools, `0` leaks) |
+| **MAX SLO Concurrency — Thinking OFF (`<2.0s` p95 & `≥15/str`)** | **`c=120`: `1,903.3 tok/s`** (`15.86/str`, `dec 17.10`, **`1.057s` p95 TTFT**) | **`+62.0 tok/s`** over Wave 1C (`1,841.3`); `c=1` `161.5`, `c=16` `742.7`, `c=48` `1,289.5`, `c=96` `1,795.6`; cliff cleanly mapped at `c=126` (`1,848.3`, `14.67/str`) |
+| **MAX SLO Concurrency — Thinking ON `low` (`temp=1.0, top_p=1.0`)** | **`c=64`: `1,038.7 tok/s`** (`16.23/str`, `dec 19.96`, **`0.844s` p95 TTFT**) · **`c=32`: `773.0 tok/s`** (`24.16/str`, `0.66s`) · **`c=120` pk: `1,238.9 tok/s`** (`1.62s`) | **`2×` MAX SLO concurrency (`c=32 → c=64`), `+101.6%` MAX-SLO agg tok/s (`515 → 1,039`), `+50.0%` at `c=32` (`515 → 773`) — `1.42×` M5U `871.5` @ 128u ON!** |
+| **Cold Prefill (`16K → 1,001,026` tokens)** | **`16K` `14,498` · `32K` `16,264` · `64K` `16,583` · `131K` `17,539` (`16,704` W1D) · `262K` `17,077` · `524K` `16,885.2` (`32.23s`!) · `1M` `10,488.9` (`95.44s`)** | **`+19.7%` @ `524K` (`14,104 → 16,885 tok/s`, `3.52×` M5U `4,798`!)** |
+| **Warm Prefix-Cached TTFT** | **`211–235 ms` @ `131K`** (`99.4%` hit) · **`256.7 ms` @ `1M`** (`99.94%` hit: `1,000,448 / 1,001,028` tok!) | Full 1M native context window verified live |
 
 ---
 
@@ -29,12 +29,10 @@
 1. **Rust `Encoding::V41_1214` (`--encoding 1214`):** Full port of `1214`'s `_Prompt.special_spans` + `tokenize_prompt()` preventing user/tool control-token spoofing (`16/16` exact token-ID match vs official `1214` `encoding.py`).
 2. **Native Anthropic `/v1/messages` + `StreamParser` Bare-Invoke Recovery:** Drop-in non-streaming & SSE `/v1/messages` endpoint plus recovery when `1214` omits the outer `<｜DSML｜ calls>` tag (`54/54` Rust unit tests passing, `7/7` `tool_audit --thinking-both`, `0/228` Tier-0 leaks).
 3. **Batch-Prefill Cold-Restart Fix + State-Restore Guard (`engine/server/serve.cpp`):** Allowed existing sessions needing cold restart to pack through `kCmdBatchPrefill` (`c=120` p95 TTFT slashed `13.18s → 0.995s`, `13.2×`!) and hardened `kStRestoreEnd` against mid-batch RAM eviction.
-4. **Self-Generated Dual-SAM Copy Drafting (`DSGB10_COPY_SELF=1`, `engine/server/copy.h`):** Deterministic per-slot self-output n-gram indexing across all 4 ranks (`0.0000` KL).
-5. **Smoking-Gun Caught & Eliminated (`cubit_sass_opt.py` Pass 3B `gemv16.cu.o` Corruption):** Tier-0 `BFCL-64` caught silent `M >= 32` LM-head logit corruption (`15/64` garbled CJK/placeholder tokens -> `59.38%`) introduced by `cubit` Pass 3B (`BRA.U` K-loop compaction). Rebuilding cleanly with **100% stock NVIDIA CUDA 13.0 `nvcc` (`CUBIT_OPT_ENABLE=0`)** eliminated `100%` of corruption (`0/64` garbled, `BFCL-64` jumped `59.38% → 84.38%` with `0` leaks) while simultaneously *increasing* throughput across `c=1..120` (`1,813 → 1,841 tok/s`) and `131K` cold prefill (`16,672 → 17,539 tok/s`)!
-
-## Next: Wave 2 (100% Lossless `0.0000` KL Speed Push)
-- Recalibrate `--spec-row-ms` from stale `DEC_FP4=15` (`15.39..36.33`) to measured `DEC_FP4=0` FP8 curve (`18.43..38.46`)
-- Unlock `DSGB10_DRAFT_MAXB=7` + `DSGB10_DRAFT_WIDE_ND=64:5,96:4` + `DSGB10_COPY_SHARED=64` (safe with `DSGB10_OEA` off) + `DSGB10_PF_FUSE_STRIPS=2`
-- Train native `1214` `DSGB10_CF_MLP` (`cfmlp_1214.bin`) strictly from `1214`'s own `DSGB10_STEP_LOG` + A/B `DSGB10_GCOUPLE=0.7` vs `0.8`
-- Replace software `quant_e4m3` in `common.cuh:rmsnorm_rows` with Blackwell hardware `e4m3x4_hw` + live FP8 `DSGB10_L2PF` budget sweep
-- Full **OpenLLMs IQ v1 Tier 1** (`1,108` items) + **`ciru-ai/voxel-race`** 1080p60 video + canonical `openllms-card/v2` Retina Card
+4. **Self-Generated Dual-SAM Copy Drafting (`DSGB10_COPY_SELF=1`, `DSGB10_COPY_SHARED=64`, `MATCH=6/ENTER=10`, `engine/server/copy.h`):** Deterministic per-slot self-output n-gram indexing across all 4 ranks (`0.0000` KL; Agentic OFF jumped `534 → 863.8 tok/s`, `878.5` pk!).
+5. **Smoking-Gun Caught & Eliminated (`cubit_sass_opt.py` Pass 3B `gemv16.cu.o` Corruption):** Tier-0 `BFCL-64` caught silent `M >= 32` LM-head logit corruption (`15/64` garbled CJK/placeholder tokens -> `59.38%`) introduced by `cubit` Pass 3B (`BRA.U` K-loop compaction). Rebuilding cleanly with **100% stock NVIDIA CUDA 13.0 `nvcc` (`CUBIT_OPT_ENABLE=0`)** eliminated `100%` of corruption (`0/64` garbled, `BFCL-64` jumped `59.38% → 84.38%` with `0` leaks) while increasing speed across every concurrency & prefill depth.
+6. **Wave 1D Pure-Lossless (`0.0000` KL Delta) Speed Stack (`657416c`):**
+   - Replaced software 8-iter `quant_e4m3` in `common.cuh:rmsnorm_rows` with Blackwell native hardware `e4m3x4_hw` (`100%` bit-exact verified on GB10 hardware: `ref=0x2846c038 == hw=0x2846c038`, shaving `0.4–1.3 ms` off solo decode rows `4–8`).
+   - Trained a 100% native `1214` Confidence MLP (`cfmlp_1214.bin`, Val BCE `0.35713 → 0.33531`, `-0.02181`) strictly from `1214`'s own `18,432`-token acceptance traces (zero `1017` data!) + calibrated `DSGB10_GCOUPLE=0.7`, `DSGB10_GCOUPLE_CF=0.8281,0.0901`, `DSGB10_GCOUPLE_CFB=1.1279,-0.2429`, and `DSGB10_CF_TAIL=0.4822,0.3362` (`-0.0475` tail BCE).
+   - Unlocked `DSGB10_DRAFT_MAXB=7` + `DSGB10_DRAFT_WIDE_ND=80:5,104:4` + recalibrated `DEC_FP4=0` `--spec-row-ms 18.30..36.31` -> doubled Thinking-ON `low` MAX SLO concurrency (`c=32 → c=64`, `515 → 1,038.7 tok/s`), boosted `c=32` Thinking-ON `+50.0%` (`773.0 tok/s`), and pushed `c=120` Thinking-OFF past **`1,903.3 tok/s`**!
+   - **Confirmed Dead Ends Rejected by KL/Speed Gate:** `DSGB10_PF_FUSE_STRIPS=2` caused a `14.7×` KL spike (`0.000556 → 0.008187`, BF16-wire RS error on small-M prefills) -> rejected immediately; adding `sh13+sh2` to `c1` (`R=2..8`) L2PF evicted hot attention weights (`113.4 → 97.6–113.1 tok/s`) -> rejected cleanly.

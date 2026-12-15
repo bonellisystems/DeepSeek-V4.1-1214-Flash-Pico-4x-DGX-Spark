@@ -47,7 +47,7 @@ index 167708b..373b4a3 100644
  }
  
 diff --git a/ds41f-4xgx10-switchless/engine/kernels/common.cuh b/ds41f-4xgx10-switchless/engine/kernels/common.cuh
-index 636f3ff..c7eeeee 100644
+index 636f3ff..0c264a5 100644
 --- a/ds41f-4xgx10-switchless/engine/kernels/common.cuh
 +++ b/ds41f-4xgx10-switchless/engine/kernels/common.cuh
 @@ -22,6 +22,33 @@ __device__ __forceinline__ void mma_e4m3_e4m3(float d[4], uint32_t a0, uint32_t
@@ -99,6 +99,19 @@ index 636f3ff..c7eeeee 100644
  __device__ __forceinline__ float bf16_lo(uint32_t v) { return __uint_as_float(v << 16); }
  __device__ __forceinline__ float bf16_hi(uint32_t v) { return __uint_as_float(v & 0xFFFF0000u); }
  
+@@ -291,9 +326,9 @@ __device__ __forceinline__ void rmsnorm_rows(const __nv_bfloat16* x, int ldx, co
+           amax = fmaxf(amax, __shfl_xor_sync(0xffffffffu, amax, 1));
+           amax = fmaxf(amax, __shfl_xor_sync(0xffffffffu, amax, 2));
+           const uint32_t e = act_scale_byte(amax);
+-          uint2 qv = make_uint2(0, 0);
+-#pragma unroll
+-          for (int j = 0; j < 8; ++j) (j < 4 ? qv.x : qv.y) |= quant_e4m3(y[j], e) << (8 * (j & 3));
++          const float inv = __uint_as_float((254u - e) << 23);
++          const uint2 qv = make_uint2(e4m3x4_hw(y[0], y[1], y[2], y[3], inv),
++                                      e4m3x4_hw(y[4], y[5], y[6], y[7], inv));
+           if (q) *reinterpret_cast<uint2*>(q + (size_t)row * ldq + 8 * c) = qv;
+           if (q2) *reinterpret_cast<uint2*>(q2 + (size_t)row * K + 8 * c) = qv;
+           if ((tid & 3) == 0) {
 diff --git a/ds41f-4xgx10-switchless/engine/kernels/gemv_fp4.cu b/ds41f-4xgx10-switchless/engine/kernels/gemv_fp4.cu
 index 9c1693e..6b98da6 100644
 --- a/ds41f-4xgx10-switchless/engine/kernels/gemv_fp4.cu
