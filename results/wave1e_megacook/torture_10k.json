@@ -1,0 +1,1511 @@
+{
+  "pass": true,
+  "seed": 20261215,
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "tiers": [
+    1,
+    8,
+    32,
+    64,
+    96,
+    120
+  ],
+  "max_ctx_tier": "128k",
+  "aggregate": {
+    "total_requests": 10000,
+    "completed_200": 7442,
+    "clean_4xx": 1343,
+    "intentional_abort": 1215,
+    "unexpected_failures": 0,
+    "unexpected_5xx": 0,
+    "hang_or_transport_err": 0,
+    "invariant_violations": 0,
+    "total_wall_s": 1040.77,
+    "aggregate_rps": 9.61
+  },
+  "pre_health": {
+    "status": 200,
+    "body": "ok"
+  },
+  "post_health": {
+    "status": 200,
+    "body": "ok"
+  },
+  "greedy_bit_exact": true,
+  "pre_greedy_gate": {
+    "openai_chat_greedy": {
+      "ok": true,
+      "status": 200,
+      "sha256": "26d228663f13a88592a12d16cf9587caab0388b262d6d9f126ed62f9333aca94",
+      "content": "400",
+      "reason": ""
+    },
+    "openai_think_greedy": {
+      "ok": true,
+      "status": 200,
+      "sha256": "abb3bede65d03e9e1356a1488a5a919f851fd577047a28e2192eca4e60e91367",
+      "content": "kraps",
+      "reason": ""
+    },
+    "anthropic_chat_greedy": {
+      "ok": true,
+      "status": 200,
+      "sha256": "20c2057c6b4d8e52a343f317f8a1e20ae356582c24d600d1ebe8da3a7143326b",
+      "content": "GATE_OK",
+      "reason": ""
+    }
+  },
+  "post_greedy_gate": {
+    "openai_chat_greedy": {
+      "ok": true,
+      "status": 200,
+      "sha256": "26d228663f13a88592a12d16cf9587caab0388b262d6d9f126ed62f9333aca94",
+      "content": "400",
+      "reason": ""
+    },
+    "openai_think_greedy": {
+      "ok": true,
+      "status": 200,
+      "sha256": "abb3bede65d03e9e1356a1488a5a919f851fd577047a28e2192eca4e60e91367",
+      "content": "kraps",
+      "reason": ""
+    },
+    "anthropic_chat_greedy": {
+      "ok": true,
+      "status": 200,
+      "sha256": "20c2057c6b4d8e52a343f317f8a1e20ae356582c24d600d1ebe8da3a7143326b",
+      "content": "GATE_OK",
+      "reason": ""
+    }
+  },
+  "waves": [
+    {
+      "wave": "W0_burst_c1",
+      "concurrency": 1,
+      "wall_s": 1.89,
+      "rps": 3.18,
+      "counts": {
+        "total": 6,
+        "completed_200": 6,
+        "clean_4xx": 0,
+        "intentional_abort": 0,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "stop_anthropic": {
+          "ok": 1,
+          "fail": 0
+        },
+        "warm_divergent_prefix": {
+          "ok": 2,
+          "fail": 0
+        },
+        "spoof_1214_openai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 1,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "short": 1
+      },
+      "warm_prefix_hits": "0/2",
+      "ttft": {
+        "count": 2,
+        "p50_ms": 105.14,
+        "p95_ms": 134.94,
+        "p99_ms": 134.94,
+        "max_ms": 134.94
+      },
+      "itl": {
+        "count": 2,
+        "p50_ms": 22.62,
+        "p95_ms": 31.23,
+        "p99_ms": 31.23,
+        "max_ms": 31.23
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W1_burst_c8",
+      "concurrency": 8,
+      "wall_s": 44.2,
+      "rps": 2.29,
+      "counts": {
+        "total": 101,
+        "completed_200": 86,
+        "clean_4xx": 9,
+        "intentional_abort": 6,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "abort_stream_rst": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 3,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 18,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 2,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 7,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 4,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 1,
+          "fail": 0
+        },
+        "spoof_1214_openai": {
+          "ok": 13,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 2,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 5,
+          "fail": 0
+        },
+        "warm_divergent_prefix": {
+          "ok": 5,
+          "fail": 0
+        },
+        "spoof_1214_anthropic": {
+          "ok": 9,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 1,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "med": 4,
+        "1tok": 5,
+        "64k": 3,
+        "128k": 2,
+        "short": 3
+      },
+      "warm_prefix_hits": "3/5",
+      "ttft": {
+        "count": 52,
+        "p50_ms": 576.36,
+        "p95_ms": 1438.53,
+        "p99_ms": 13464.16,
+        "max_ms": 13464.16
+      },
+      "itl": {
+        "count": 1011,
+        "p50_ms": 0.01,
+        "p95_ms": 421.37,
+        "p99_ms": 716.4,
+        "max_ms": 7082.92
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W2_burst_c32",
+      "concurrency": 32,
+      "wall_s": 62.41,
+      "rps": 9.79,
+      "counts": {
+        "total": 611,
+        "completed_200": 446,
+        "clean_4xx": 83,
+        "intentional_abort": 82,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "abort_stream_rst": {
+          "ok": 51,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 9,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 31,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 8,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 15,
+          "fail": 0
+        },
+        "warm_divergent_prefix": {
+          "ok": 67,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 8,
+          "fail": 0
+        },
+        "spoof_1214_openai": {
+          "ok": 53,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 12,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 16,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 6,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 6,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 14,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 5,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 43,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 5,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 29,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 3,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 5,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 34,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 6,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 13,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 4,
+          "fail": 0
+        },
+        "spoof_1214_anthropic": {
+          "ok": 28,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 3,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 3,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 2,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "64k": 3,
+        "16k": 10,
+        "1tok": 30,
+        "med": 22,
+        "short": 21,
+        "128k": 8
+      },
+      "warm_prefix_hits": "65/67",
+      "ttft": {
+        "count": 263,
+        "p50_ms": 953.07,
+        "p95_ms": 2793.96,
+        "p99_ms": 5466.82,
+        "max_ms": 5468.19
+      },
+      "itl": {
+        "count": 4694,
+        "p50_ms": 0.01,
+        "p95_ms": 1029.94,
+        "p99_ms": 1392.73,
+        "max_ms": 2451.04
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W3_burst_c64",
+      "concurrency": 64,
+      "wall_s": 149.15,
+      "rps": 10.94,
+      "counts": {
+        "total": 1631,
+        "completed_200": 1185,
+        "clean_4xx": 232,
+        "intentional_abort": 214,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "malformed_invalid_utf8_oai": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 9,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 135,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 12,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 79,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 19,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 13,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 13,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 20,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 8,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 6,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 20,
+          "fail": 0
+        },
+        "warm_divergent_prefix": {
+          "ok": 199,
+          "fail": 0
+        },
+        "spoof_1214_anthropic": {
+          "ok": 60,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 46,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 8,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 41,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 33,
+          "fail": 0
+        },
+        "spoof_1214_openai": {
+          "ok": 133,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 46,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 13,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 22,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 127,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 30,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 119,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 3,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 4,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 84,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 9,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 9,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 14,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 9,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 7,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 9,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 9,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 14,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 9,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 7,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 7,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 13,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 7,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 6,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "1tok": 54,
+        "16k": 26,
+        "med": 68,
+        "short": 66,
+        "128k": 7,
+        "64k": 15
+      },
+      "warm_prefix_hits": "196/199",
+      "ttft": {
+        "count": 722,
+        "p50_ms": 1316.24,
+        "p95_ms": 4639.2,
+        "p99_ms": 15759.27,
+        "max_ms": 17155.01
+      },
+      "itl": {
+        "count": 11300,
+        "p50_ms": 0.01,
+        "p95_ms": 1594.09,
+        "p99_ms": 2358.2,
+        "max_ms": 14639.77
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W4_burst_c96",
+      "concurrency": 96,
+      "wall_s": 346.38,
+      "rps": 8.83,
+      "counts": {
+        "total": 3059,
+        "completed_200": 2260,
+        "clean_4xx": 417,
+        "intentional_abort": 382,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "malformed_bad_anth_thinking": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 22,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 20,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 12,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 254,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 18,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 18,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 18,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 14,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 128,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 23,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 18,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 26,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 20,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 32,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 17,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 18,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 22,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 13,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 43,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 78,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 10,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 16,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 33,
+          "fail": 0
+        },
+        "warm_divergent_prefix": {
+          "ok": 367,
+          "fail": 0
+        },
+        "spoof_1214_anthropic": {
+          "ok": 123,
+          "fail": 0
+        },
+        "spoof_1214_openai": {
+          "ok": 233,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 80,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 72,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 20,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 16,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 24,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 32,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 210,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 88,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 218,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 81,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 10,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 15,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 26,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 23,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 22,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 41,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 16,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 167,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 18,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 10,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 15,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 28,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 11,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 5,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "1tok": 118,
+        "med": 121,
+        "128k": 14,
+        "16k": 49,
+        "short": 139,
+        "64k": 28
+      },
+      "warm_prefix_hits": "350/367",
+      "ttft": {
+        "count": 1400,
+        "p50_ms": 1578.17,
+        "p95_ms": 9492.5,
+        "p99_ms": 28307.34,
+        "max_ms": 32025.44
+      },
+      "itl": {
+        "count": 21349,
+        "p50_ms": 0.01,
+        "p95_ms": 2382.46,
+        "p99_ms": 14592.11,
+        "max_ms": 128777.98
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W5_burst_c120",
+      "concurrency": 120,
+      "wall_s": 430.85,
+      "rps": 10.66,
+      "counts": {
+        "total": 4592,
+        "completed_200": 3459,
+        "clean_4xx": 602,
+        "intentional_abort": 531,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "malformed_bad_effort_zero": {
+          "ok": 31,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 20,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 347,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 29,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 28,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 24,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 30,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 26,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 30,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 20,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 25,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 24,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 184,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 35,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 33,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 23,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 28,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 70,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 34,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 24,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 44,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 59,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 110,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 14,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 25,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 25,
+          "fail": 0
+        },
+        "warm_divergent_prefix": {
+          "ok": 523,
+          "fail": 0
+        },
+        "spoof_1214_anthropic": {
+          "ok": 196,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 31,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 23,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 25,
+          "fail": 0
+        },
+        "spoof_1214_openai": {
+          "ok": 409,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 131,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 131,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 26,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 18,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 27,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 20,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 37,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 141,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 33,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 31,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 11,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 305,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 27,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 21,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 118,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 54,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 329,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 26,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 27,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 82,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 25,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 247,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 27,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 36,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 29,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 22,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 6,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "1tok": 194,
+        "med": 169,
+        "128k": 13,
+        "64k": 38,
+        "short": 233,
+        "16k": 83
+      },
+      "warm_prefix_hits": "489/523",
+      "ttft": {
+        "count": 2120,
+        "p50_ms": 1788.63,
+        "p95_ms": 8384.83,
+        "p99_ms": 19422.52,
+        "max_ms": 27580.22
+      },
+      "itl": {
+        "count": 33000,
+        "p50_ms": 0.01,
+        "p95_ms": 2882.16,
+        "p99_ms": 14278.6,
+        "max_ms": 103701.58
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    }
+  ]
+}

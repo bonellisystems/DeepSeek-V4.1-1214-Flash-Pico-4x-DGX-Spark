@@ -1,0 +1,95 @@
+{
+  "schema": "openllms-concurrency-slo/2.0",
+  "backends": [
+    "http://127.0.0.1:8888/v1"
+  ],
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "max_tokens": 256,
+  "thinking": "off",
+  "temperature": 0.0,
+  "slo_gate": {
+    "p95_ttft_s_lt": 2.0,
+    "per_stream_wall_ge": 15.0
+  },
+  "summary": {
+    "max_slo_concurrency": 126,
+    "max_slo_agg_tok_s": 1916.0,
+    "max_slo_per_stream_tok_s": 15.21,
+    "max_slo_p95_ttft_s": 0.954,
+    "peak_agg_concurrency": 126,
+    "peak_agg_tok_s": 1916.0,
+    "cliff_concurrency": null
+  },
+  "rows": [
+    {
+      "concurrency": 16,
+      "ok": 16,
+      "errors": 0,
+      "end_stop": 0,
+      "total_tokens": 4096,
+      "wall_s": 6.0,
+      "agg_tok_s": 683.2,
+      "per_stream_wall_tok_s": 42.7,
+      "per_stream_dec_tok_s": 50.24,
+      "p50_ttft_s": 0.68,
+      "p95_ttft_s": 0.683,
+      "slo_pass": true
+    },
+    {
+      "concurrency": 64,
+      "ok": 64,
+      "errors": 0,
+      "end_stop": 0,
+      "total_tokens": 16384,
+      "wall_s": 11.11,
+      "agg_tok_s": 1474.4,
+      "per_stream_wall_tok_s": 23.04,
+      "per_stream_dec_tok_s": 27.27,
+      "p50_ttft_s": 0.641,
+      "p95_ttft_s": 0.669,
+      "slo_pass": true
+    },
+    {
+      "concurrency": 96,
+      "ok": 96,
+      "errors": 0,
+      "end_stop": 0,
+      "total_tokens": 24576,
+      "wall_s": 13.18,
+      "agg_tok_s": 1865.1,
+      "per_stream_wall_tok_s": 19.43,
+      "per_stream_dec_tok_s": 21.82,
+      "p50_ttft_s": 0.746,
+      "p95_ttft_s": 0.783,
+      "slo_pass": true
+    },
+    {
+      "concurrency": 120,
+      "ok": 120,
+      "errors": 0,
+      "end_stop": 0,
+      "total_tokens": 30720,
+      "wall_s": 16.16,
+      "agg_tok_s": 1901.3,
+      "per_stream_wall_tok_s": 15.84,
+      "per_stream_dec_tok_s": 17.16,
+      "p50_ttft_s": 0.669,
+      "p95_ttft_s": 0.883,
+      "slo_pass": true
+    },
+    {
+      "concurrency": 126,
+      "ok": 126,
+      "errors": 0,
+      "end_stop": 0,
+      "total_tokens": 32256,
+      "wall_s": 16.84,
+      "agg_tok_s": 1916.0,
+      "per_stream_wall_tok_s": 15.21,
+      "per_stream_dec_tok_s": 16.69,
+      "p50_ttft_s": 0.6,
+      "p95_ttft_s": 0.954,
+      "slo_pass": true
+    }
+  ]
+}
