@@ -60,8 +60,8 @@
 | **MMLU-Pro** (`200` stratified) | **`88.00%`** (`176/200`) | `88.00%` | `87.00%` | `100%` biology, business, math, physics |
 | **BFCL v3 Tools** (`256` full / `64` W1F smoke) | **`82.42%`** full (`211/256`) · **`81.25%`** W1F smoke (`52/64`) | `82.42%` | `78.91%` | **`0` DSML leaks** across all runs + `7/7` `tool_audit --thinking-both` |
 | **11,153-Req Ugly-Jagged + 10K Chaos Swarm** | **`11,153 / 11,153 PASS`** (`1,153` ugly jagged + `10,000` chaos, `0` 5xx, `0` diffs, `0` leaks, `0` restarts) | *Not run* | — | `c = [3,17,33,60,68,84,101,120,126,137,180,224]` bit-exact + `W7 c=224` `12.55 req/s` (`+29.1%`!) |
-| **Voxel Race — 8 Worlds** (`ciru-ai/voxel-race`) | **`8/8` built · `4m 18.8s` · `467` pk / `288` avg · `74,635` out tok** (`OFF`, `--no-tools`, `45s` hold) | *Not run* | — | **`59.3s` faster** than W1D (`5m 18.1s`); `1080p60` MP4 + `2560×1440` contact sheet |
-| **Voxel Race — MAX SLO (`144` Worlds)** | **`144/144` built (`0` fail!) · `25m 55.7s` · `2,758` pk / `1,054` avg · `1,639,724` out tok** (`OFF`, `45s` hold) | *Not run* | — | **552B World Record:** `144` simultaneous 3D Three.js worlds @ `2,758 tok/s` pk + `16×9` 5K (`5120×2880`) mega contact sheet! |
+| **Voxel Race — 8 Worlds (`low` + Tools)** (`ciru-ai/voxel-race`) | **`8/8` clean WebGL (`0` JS/console err!) · `13m 10.5s` · `602.6` pk / `246` avg · `194,416` out tok** (`thinking=low`, multi-turn `read`/`write`/`edit`/`list`, `budget_tokens=2048`, `T=0.6`, `45s` hold) | *Not run* | — | Up to `253K` voxels/world (`14.5–46.1 KB` HTML), `1080p` live Hardware ANGLE GL MP4 + `2560×1440` contact sheet *(OFF `--no-tools` baseline: `8/8` in `4m 18.8s`, `467` pk)* |
+| **Voxel Race — MAX SLO (`68W` `low`+Tools / `144W` OFF)** | **`68/68` (`0` fail!) · `33m 40.0s` · `3,455.7` pk / `684` avg · `1,381,760` out tok** (`thinking=low`, tools ON, `45s` hold, `10×7` 4K sheet!) · **`144/144` OFF (`0` fail!) · `25m 55.7s` · `2,758` pk** (`1.64M` tok, `16×9` 5K) | *Not run* | — | Full multi-turn tool-calling `68`-world MAX SLO `low` + `144`-world OFF 552B records; `dsfront` upgraded with per-request `thinking.budget_tokens` & `--thinking-reserve 16384` |
 
 ---
 
@@ -103,6 +103,7 @@ Five competing parallel worktrees (`Branches A–E`) executed the 6-Tier Escalat
 - **Wave 1F Verification & Evolution Tools:** [`scripts/torture_swarm_10k_w1f.py`](scripts/torture_swarm_10k_w1f.py) · [`scripts/check_sass_and_spills.py`](scripts/check_sass_and_spills.py) · [`scripts/evolve_kernels_gb10.py`](scripts/evolve_kernels_gb10.py)
 - **Raw Wave 1F JSON Receipts:** [`results/wave1f_ratchet/`](results/wave1f_ratchet/) (`torture_10k_w1f.json`, `concurrency_slo_off.json`, `concurrency_slo_off_60_5.json`, `concurrency_slo_low.json`, `concurrency_slo_low_60_5.json`, `prefill_16k_524k.json`, `prefill_16k_64k_warmed.json`, `prefill_1m.json`, `decode_1m_depth.json`, `c1_five_workloads.json`, `iq_fast_low.json`, `iq_musr_low.json`, `kl_vs_gold.json`, `tool_audit.json`, `sass_audit_w1f.json`)
 - **Wave 1F Retina Card (`openllms-card/v3`):** [`assets/ds1214_4x_dgx_spark_w1f_card.json`](assets/ds1214_4x_dgx_spark_w1f_card.json) · [`assets/ds1214-4x-spark-w1f-retina-card.png`](assets/ds1214-4x-spark-w1f-retina-card.png)
-- **Wave 1F Voxel Contact Sheets (`8W` & `144W` MAX SLO `16×9` 5K):**
-  - ![Wave 1F 8-World Voxel Race Contact Sheet — DeepSeek-V4.1-Flash-1214](assets/voxel-8w-ds1214-w1f-contact-sheet.png)
-  - ![Wave 1F 144-World MAX SLO Mega Voxel Contact Sheet — DeepSeek-V4.1-Flash-1214](assets/voxel-144w-ds1214-w1f-contact-sheet.png)
+- **Wave 1F Voxel Contact Sheets (`8W` & `68W` MAX SLO `thinking=low` + Tools ON, plus `144W` OFF):**
+  - ![Wave 1F 8-World Voxel Race Contact Sheet (low + tools, 8/8 0-err) — DeepSeek-V4.1-Flash-1214](assets/voxel-8w-ds1214-w1f-low-tools-contact-sheet.png)
+  - ![Wave 1F 68-World MAX SLO Mega Voxel Contact Sheet (low + tools, 68/68, 3,456 pk) — DeepSeek-V4.1-Flash-1214](assets/voxel-68w-ds1214-w1f-low-tools-contact-sheet.png)
+  - *(Prior Thinking-OFF `--no-tools` sheets preserved in `assets/voxel-8w-ds1214-w1f-contact-sheet.png` and `assets/voxel-144w-ds1214-w1f-contact-sheet.png`.)*

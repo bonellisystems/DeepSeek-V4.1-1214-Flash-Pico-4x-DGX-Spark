@@ -30,10 +30,10 @@
       "tone": "cyan"
     },
     "solo_decode": {
-      "title": "144W MEGA VOXEL & C=1",
-      "value": "2,758",
-      "unit": "pk · 144/144 3D",
-      "badge": "1.64M TOK · 0 FAIL",
+      "title": "68W LOW+TOOLS VOXEL & C=1",
+      "value": "3,456",
+      "unit": "pk · 68/68 low+tools",
+      "badge": "8/8 0-ERR · 1.38M",
       "subline": "c=1: 232 Agent · 128 Code · 103 JSON · 106 1M dec",
       "tone": "purple"
     },
@@ -93,8 +93,8 @@
       { "name": "BFCL v3 Tools", "pct": 82.42, "tag": "0 LEAKS", "detail": "211/256 full (W1F 81.25% smoke) · strict-token parser" }
     ],
     "voxel_race": {
-      "standard_8w": "8/8 · 4m19s · 467 pk",
-      "mega": "144/144 · 25m56s · 2,758 pk"
+      "standard_8w": "8/8 (0 err) · 13m11s · 603 pk",
+      "mega": "68/68 low 3,456 pk · 144 OFF 2,758"
     },
     "modes": [
       { "label": "4× SPARK IQ v2", "value": "88.85 IQ", "sub": "10-pillar · 92.49 v1", "tone": "amber" },
@@ -118,9 +118,9 @@
       { "label": "OpenAI + Anthropic tool_audit", "value": "7 / 7 (0 leaks)", "tone": "green" },
       { "label": "Formal GPU Invariants + Sanitizer", "value": "25+94+3 · 0/0/0", "tone": "green" },
       { "label": "SASS Audit (597 kernels, stock nvcc)", "value": "0 LOCAL · 0 odd-UR", "tone": "cyan" },
-      { "label": "144-World MAX SLO Voxel Race", "value": "144/144 · 2,758 pk", "tone": "cyan" }
+      { "label": "68W MAX SLO Voxel (low + tools)", "value": "68/68 · 3,456 pk", "tone": "cyan" }
     ],
-    "platform_note": "Wave 1F Ratchet on 100% stock 552B DeepSeek-V4.1-Flash-1214 blows open 224 slots (c=144 OFF SLO 2,211 / pk 2,427 · c=68 ON 1,043 / pk 1,541), hits 16.0K @ 1.04M (3.94× M5U), builds 144/144 3D worlds @ 2,758 pk, fixes Bugs #9–#12, and clears 11,153/11,153 chaos + jagged parity.",
+    "platform_note": "Wave 1F Ratchet on 100% stock 552B DeepSeek-V4.1-Flash-1214 blows open 224 slots (c=144 OFF SLO 2,211 / pk 2,427 · c=68 ON 1,043 / pk 1,541), hits 16.0K @ 1.04M (3.94× M5U), builds 8/8 (0 err) & 68/68 low+tools 3D worlds @ 3,456 pk, fixes Bugs #9–#12, and clears 11,153/11,153 chaos + jagged parity.",
     "bottom_badges": [
       { "value": "11.15K PASS", "label": "0 5XX · 0 DIFF", "tone": "green" },
       { "value": "144 SLO", "label": "2,211 / 2,427 PK", "tone": "amber" },
