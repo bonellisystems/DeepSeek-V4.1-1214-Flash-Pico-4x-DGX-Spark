@@ -1,0 +1,109 @@
+{
+  "schema": "openllms-concurrency-slo/2.0",
+  "backends": [
+    "http://127.0.0.1:8888"
+  ],
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "max_tokens": 256,
+  "thinking": "low",
+  "temperature": 1.0,
+  "slo_gate": {
+    "p95_ttft_s_lt": 2.0,
+    "per_stream_wall_ge": 15.0
+  },
+  "summary": {
+    "max_slo_concurrency": 68,
+    "max_slo_agg_tok_s": 1042.8,
+    "max_slo_per_stream_tok_s": 15.34,
+    "max_slo_p95_ttft_s": 0.815,
+    "peak_agg_concurrency": 80,
+    "peak_agg_tok_s": 1142.0,
+    "cliff_concurrency": 72
+  },
+  "rows": [
+    {
+      "concurrency": 4,
+      "ok": 4,
+      "errors": 0,
+      "end_stop": 0,
+      "total_tokens": 1024,
+      "wall_s": 4.94,
+      "agg_tok_s": 207.3,
+      "per_stream_wall_tok_s": 51.83,
+      "per_stream_dec_tok_s": 61.63,
+      "p50_ttft_s": 0.269,
+      "p95_ttft_s": 0.27,
+      "slo_pass": true
+    },
+    {
+      "concurrency": 32,
+      "ok": 32,
+      "errors": 0,
+      "end_stop": 0,
+      "total_tokens": 8192,
+      "wall_s": 12.59,
+      "agg_tok_s": 650.8,
+      "per_stream_wall_tok_s": 20.34,
+      "per_stream_dec_tok_s": 27.42,
+      "p50_ttft_s": 0.603,
+      "p95_ttft_s": 0.61,
+      "slo_pass": true
+    },
+    {
+      "concurrency": 64,
+      "ok": 64,
+      "errors": 0,
+      "end_stop": 0,
+      "total_tokens": 16384,
+      "wall_s": 19.0,
+      "agg_tok_s": 862.4,
+      "per_stream_wall_tok_s": 13.48,
+      "per_stream_dec_tok_s": 18.83,
+      "p50_ttft_s": 0.821,
+      "p95_ttft_s": 0.833,
+      "slo_pass": false
+    },
+    {
+      "concurrency": 68,
+      "ok": 68,
+      "errors": 0,
+      "end_stop": 0,
+      "total_tokens": 17408,
+      "wall_s": 16.69,
+      "agg_tok_s": 1042.8,
+      "per_stream_wall_tok_s": 15.34,
+      "per_stream_dec_tok_s": 19.06,
+      "p50_ttft_s": 0.805,
+      "p95_ttft_s": 0.815,
+      "slo_pass": true
+    },
+    {
+      "concurrency": 72,
+      "ok": 72,
+      "errors": 0,
+      "end_stop": 0,
+      "total_tokens": 18432,
+      "wall_s": 18.86,
+      "agg_tok_s": 977.5,
+      "per_stream_wall_tok_s": 13.58,
+      "per_stream_dec_tok_s": 17.87,
+      "p50_ttft_s": 0.801,
+      "p95_ttft_s": 0.812,
+      "slo_pass": false
+    },
+    {
+      "concurrency": 80,
+      "ok": 80,
+      "errors": 0,
+      "end_stop": 0,
+      "total_tokens": 20480,
+      "wall_s": 17.93,
+      "agg_tok_s": 1142.0,
+      "per_stream_wall_tok_s": 14.27,
+      "per_stream_dec_tok_s": 17.43,
+      "p50_ttft_s": 0.91,
+      "p95_ttft_s": 0.926,
+      "slo_pass": false
+    }
+  ]
+}

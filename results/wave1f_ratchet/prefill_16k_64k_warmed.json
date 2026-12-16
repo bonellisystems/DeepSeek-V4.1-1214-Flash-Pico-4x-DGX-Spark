@@ -1,0 +1,41 @@
+{
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "cold": [
+    {
+      "prompt_tokens": 16943,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 1.3105,
+      "prefill_tok_s": 12929.0,
+      "wall_s": 1.3651,
+      "target_depth": 16384
+    },
+    {
+      "prompt_tokens": 33934,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 2.7748,
+      "prefill_tok_s": 12229.4,
+      "wall_s": 2.8858,
+      "target_depth": 32768
+    },
+    {
+      "prompt_tokens": 68015,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 4.0477,
+      "prefill_tok_s": 16803.2,
+      "wall_s": 4.1073,
+      "target_depth": 65536
+    }
+  ],
+  "warm": {
+    "prompt_tokens": 68017,
+    "cached_tokens": 67584,
+    "completion_tokens": 2,
+    "ttft_s": 0.1758,
+    "prefill_tok_s": 386874.7,
+    "wall_s": 0.2325,
+    "target_depth": 65536
+  }
+}

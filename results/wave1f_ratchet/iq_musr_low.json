@@ -1,0 +1,175 @@
+{
+  "schema": "openllms-iq-standard/2.0",
+  "id": "dgx-spark-4x-ds1214-w1f-musr-t2",
+  "machine_id": "dgx-spark-4x",
+  "date": "2026-12-16",
+  "started_at": "2026-12-16T15:01:31Z",
+  "finished_at": "2026-12-16T15:08:57Z",
+  "tier": 2,
+  "seed": 20261202,
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "label": "ds1214-w1f-musr",
+  "pack": "Stock-552B-FP8-W1F",
+  "engine": "pico-v2-e8b74de",
+  "effort": "low",
+  "harness": "inspect_ai 0.3.295 + inspect_evals 0.30.0",
+  "serving_config": {
+    "concurrency": 64,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "max_tokens": 16384
+  },
+  "summary": {
+    "composite_index": 74.67,
+    "n_pillars": 1,
+    "n_samples": 150,
+    "humaneval_rush_score_pct": null,
+    "humaneval_rush_wall_s": null,
+    "humaneval_rush_tps": null,
+    "wall_clock_s": 446.42,
+    "overall_comp_tps": 383.6,
+    "prompt_tokens": 154979,
+    "completion_tokens": 171235,
+    "reasoning_tokens": 145048,
+    "avg_completion_tokens": 1141.6,
+    "total_tokens": 327238,
+    "dsml_leaks": 0,
+    "dsml_leak_rate_pct": 0.0,
+    "empty_replies": 0,
+    "truncations": 0,
+    "token_limit_kills": 0,
+    "sample_errors": 0
+  },
+  "pillars": {
+    "musr_deductive": {
+      "pillar": "Multi-Step Deduction",
+      "score_pct": 74.67,
+      "n": 150,
+      "wall_clock_s": 445.0,
+      "components": [
+        "musr_murder_mysteries",
+        "musr_object_placements",
+        "musr_team_allocation"
+      ]
+    }
+  },
+  "benchmarks": [
+    {
+      "id": "musr_murder_mysteries",
+      "pillar": "Multi-Step Deduction",
+      "pillar_group": "musr_deductive",
+      "name": "MuSR Murder Mysteries (50)",
+      "status": "success",
+      "n_target": 50,
+      "n_scored": 50,
+      "score_pct": 80.0,
+      "stderr_pct": 5.71,
+      "wall_clock_s": 413.0,
+      "agg_completion_tps": 197.4,
+      "prompt_tokens": 63977,
+      "completion_tokens": 81532,
+      "reasoning_tokens": 70663,
+      "avg_completion_tokens": 1630.6,
+      "total_tokens": 145509,
+      "dsml_leaks": 0,
+      "empty_replies": 0,
+      "truncations": 0,
+      "token_limit_kills": 0,
+      "sample_errors": 0,
+      "metrics": {
+        "accuracy": 80.0,
+        "choice.accuracy": 80.0,
+        "stderr": 5.71,
+        "choice.stderr": 5.71
+      }
+    },
+    {
+      "id": "musr_object_placements",
+      "pillar": "Multi-Step Deduction",
+      "pillar_group": "musr_deductive",
+      "name": "MuSR Object Placements (50)",
+      "status": "success",
+      "n_target": 50,
+      "n_scored": 50,
+      "score_pct": 62.0,
+      "stderr_pct": 6.93,
+      "wall_clock_s": 405.0,
+      "agg_completion_tps": 81.0,
+      "prompt_tokens": 53633,
+      "completion_tokens": 32815,
+      "reasoning_tokens": 28152,
+      "avg_completion_tokens": 656.3,
+      "total_tokens": 87472,
+      "dsml_leaks": 0,
+      "empty_replies": 0,
+      "truncations": 0,
+      "token_limit_kills": 0,
+      "sample_errors": 0,
+      "metrics": {
+        "accuracy": 62.0,
+        "choice.accuracy": 62.0,
+        "stderr": 6.93,
+        "choice.stderr": 6.93
+      }
+    },
+    {
+      "id": "musr_team_allocation",
+      "pillar": "Multi-Step Deduction",
+      "pillar_group": "musr_deductive",
+      "name": "MuSR Team Allocation (50)",
+      "status": "success",
+      "n_target": 50,
+      "n_scored": 50,
+      "score_pct": 82.0,
+      "stderr_pct": 5.49,
+      "wall_clock_s": 445.0,
+      "agg_completion_tps": 127.8,
+      "prompt_tokens": 37369,
+      "completion_tokens": 56888,
+      "reasoning_tokens": 46233,
+      "avg_completion_tokens": 1137.8,
+      "total_tokens": 94257,
+      "dsml_leaks": 0,
+      "empty_replies": 0,
+      "truncations": 0,
+      "token_limit_kills": 0,
+      "sample_errors": 0,
+      "metrics": {
+        "accuracy": 82.0,
+        "choice.accuracy": 82.0,
+        "stderr": 5.49,
+        "choice.stderr": 5.49
+      }
+    }
+  ],
+  "truncation_forensics": {
+    "musr_murder_mysteries": {
+      "non_truncated_n": 50,
+      "non_truncated_correct": 40,
+      "non_truncated_pct": 80.0,
+      "truncated_n": 0,
+      "truncated_correct": 0,
+      "server_truncations": 0,
+      "harness_token_limit_kills": 0
+    },
+    "musr_object_placements": {
+      "non_truncated_n": 50,
+      "non_truncated_correct": 31,
+      "non_truncated_pct": 62.0,
+      "truncated_n": 0,
+      "truncated_correct": 0,
+      "server_truncations": 0,
+      "harness_token_limit_kills": 0
+    },
+    "musr_team_allocation": {
+      "non_truncated_n": 50,
+      "non_truncated_correct": 41,
+      "non_truncated_pct": 82.0,
+      "truncated_n": 0,
+      "truncated_correct": 0,
+      "server_truncations": 0,
+      "harness_token_limit_kills": 0
+    }
+  },
+  "notes": ""
+}
