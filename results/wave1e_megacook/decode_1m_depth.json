@@ -1,0 +1,24 @@
+[
+  {
+    "mode": "off",
+    "prompt_tokens": 1007029,
+    "cached_tokens": 0,
+    "completion_tokens": 128,
+    "ttft_s": 63.2578,
+    "wall_s": 64.8689,
+    "prefill_tok_s": 15919.5,
+    "decode_tok_s": 78.8,
+    "error": null
+  },
+  {
+    "mode": "low",
+    "prompt_tokens": 1007055,
+    "cached_tokens": 0,
+    "completion_tokens": 128,
+    "ttft_s": 63.448,
+    "wall_s": 64.9907,
+    "prefill_tok_s": 15872.1,
+    "decode_tok_s": 82.3,
+    "error": null
+  }
+]
