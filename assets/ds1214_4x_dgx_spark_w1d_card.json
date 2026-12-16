@@ -1,0 +1,134 @@
+{
+  "schema": "openllms-card/v2",
+  "header": {
+    "model": "DEEPSEEK-V4.1-FLASH-1214",
+    "rig": "4× DGX SPARK",
+    "wave": "WAVE 1D",
+    "engine_badge": "PICO V2 · 657416C",
+    "subtitle": "100% Unmodified Stock 552B MoE + 96G Engram + 1214 Vision · Pure FP8/BF16 Decode (DEC_FP4=0) · Stock CUDA 13.0 nvcc · 400G CX-7 · $0 API",
+    "pills": [
+      { "value": "512 GB · 1,092 GB/s", "label": "4× GB10 · 0.0 MiB SWAP", "tone": "cyan" },
+      { "value": "0.000556 KL · 7/8", "label": "6/8 EXACT · 0 LEAKS", "tone": "green" },
+      { "value": "92.49 / 100 IQ", "label": "LOW D=1 · +3.25 VS M5U", "tone": "amber" }
+    ]
+  },
+  "top_kpis": {
+    "max_slo": {
+      "title": "MAX GOODPUT SLO (552B)",
+      "value": "120",
+      "unit": "OFF · 1,903 t/s",
+      "badge": "64 ON (1,039) · 11.4× M5U",
+      "subline": "OFF c=120 1,903 t/s (15.86/u, 1.06s) · ON low c=64 1,039 (0.84s) · ON pk 1,239",
+      "tone": "green"
+    },
+    "cold_prefill": {
+      "title": "COLD PREFILL (16K → 1M)",
+      "value": "17,539",
+      "unit": "tok/s E2E",
+      "badge": "3.52× M5U @ 524K · 1M LIVE",
+      "subline": "131K 17.5K · 262K 17.1K · 524K 16.9K (32.2s) · 1M 10.5K · 257ms warm 1M",
+      "tone": "cyan"
+    },
+    "solo_decode": {
+      "title": "SOLO DECODE (C=1 · 5-WORKLOAD)",
+      "value": "132.1",
+      "unit": "code · 864 agent",
+      "badge": "DUAL-SAM · 0.0000 KL",
+      "subline": "864 Agentic (879 pk) · 132 Code (148 pk) · 105 JSON · 104 Chat · 87 Prose",
+      "tone": "purple"
+    },
+    "iq_and_vulcan": {
+      "title": "OPENLLMS IQ v1 (1,108 · LOW)",
+      "value": "92.49",
+      "unit": "/ 100 · 292.8 t/s",
+      "badge": "+3.25 VS M5U HIGH · 0 ERR",
+      "subline": "100% AIME25 · 99.4% HE · 97.3% IF · 91.9% GPQA · 90% APPS · 0 leaks",
+      "tone": "amber"
+    }
+  },
+  "speed_column": {
+    "title": "GOODPUT SLO & PREFILL (4× RING)",
+    "subtitle": "Pure FP8/BF16 Decode · p95 < 2.0s & ≥ 15/u",
+    "slo_ladder": [
+      { "conc": "c=16 OFF", "agg_tps": "742.7", "per_stream": "46.42", "p95_ttft": "0.26s", "mem_or_kv": "FP8 Dec", "status": "PASS" },
+      { "conc": "c=96 OFF", "agg_tps": "1,795.6", "per_stream": "18.70", "p95_ttft": "0.87s", "mem_or_kv": "FP8 Dec", "status": "PASS" },
+      { "conc": "c=120 OFF", "agg_tps": "1,903.3", "per_stream": "15.86", "p95_ttft": "1.06s", "mem_or_kv": "FP8 Dec", "status": "MAX OFF ★" },
+      { "conc": "c=126 OFF", "agg_tps": "1,848.3", "per_stream": "14.67", "p95_ttft": "1.10s", "mem_or_kv": "FP8 Dec", "status": "CLIFF" },
+      { "conc": "c=32 LOW", "agg_tps": "773.0", "per_stream": "24.16", "p95_ttft": "0.66s", "mem_or_kv": "T=1.0", "status": "PASS (+50%)" },
+      { "conc": "c=64 LOW", "agg_tps": "1,038.7", "per_stream": "16.23", "p95_ttft": "0.84s", "mem_or_kv": "T=1.0", "status": "MAX ON ★" },
+      { "conc": "c=120 LOW", "agg_tps": "1,238.9", "per_stream": "10.32", "p95_ttft": "1.62s", "mem_or_kv": "T=1.0", "status": "PEAK ON" }
+    ],
+    "prefill_ladder": [
+      { "depth": "16K–64K", "tok_s": "14.5–16.6K", "note": "16K 14,498 · 32K 16,264 · 64K 16,583 tok/s" },
+      { "depth": "131K Cold", "tok_s": "17,539 pk", "note": "16,704 W1D · 211–235 ms warm (99.4% hit)" },
+      { "depth": "262K Cold", "tok_s": "17,077 E2E", "note": "272K tok in 15.94s · 3.34× M5U (5,109)" },
+      { "depth": "524K Cold", "tok_s": "16,885 E2E", "note": "544K tok in 32.23s (+19.7%) · 3.52× M5U!" },
+      { "depth": "1.00M Ctx", "tok_s": "10,489 E2E", "note": "1,001,026 tok in 95.4s · 256.7ms warm (99.94%)" }
+    ],
+    "solo_workloads": {
+      "JSON": { "val": "105.1", "sub": "max · 9/9 ok" },
+      "CODE": { "val": "132.1", "sub": "off · 148 pk" },
+      "AGENTIC": { "val": "863.8", "sub": "off · 879 pk" },
+      "THINK": { "val": "103.9", "sub": "chat low · T=1" },
+      "PROSE": { "val": "87.4", "sub": "low · 84 max" }
+    },
+    "roofline": [
+      { "label": "4× GB10 UNIFIED", "value": "512 GB", "sub": "1,092 GB/s · 0 swap" },
+      { "label": "SWITCHLESS CX-7", "value": "400 Gb/s", "sub": "RoCEv2 ring · MTU 9000" },
+      { "label": "CLUSTER THERMAL", "value": "195W · 74°C", "sub": "3003 MHz uncapped · 22s boot" }
+    ]
+  },
+  "intelligence_column": {
+    "title": "INTELLIGENCE CEILINGS (1,108 IQ)",
+    "subtitle": "100% Stock 1214 · low d=1 · 0 Leaks",
+    "pillars": [
+      { "name": "VulcanBench v4", "pct": 0.0, "display_pct": "DEFERRED", "tag": "SKIPPED", "detail": "Deferred per roadmap · IQ v1 1,108 complete" },
+      { "name": "HumanEval-164", "pct": 99.39, "tag": "163/164", "detail": "344s rush @ 233.7 t/s · ties M5U high" },
+      { "name": "AIME 2025", "pct": 100.00, "tag": "30/30", "detail": "Perfect 100% at low effort d=1 · 0 trunc" },
+      { "name": "AIME 2026", "pct": 96.67, "tag": "29/30", "detail": "59/60 combined (98.34%) · 0 token kills" },
+      { "name": "IFEval Strict", "pct": 97.33, "tag": "200 ITEMS", "detail": "95.5% p-strict · 98.0% p-loose · >Cloud DS" },
+      { "name": "GPQA Diamond", "pct": 91.92, "tag": "182/198", "detail": "Beats Cloud DS (90.9%) & M5U high (+3.0 pp)" },
+      { "name": "MMLU-Pro", "pct": 88.00, "tag": "176/200", "detail": "100% bio · biz · math · physics" },
+      { "name": "BFCL v3 Tools", "pct": 82.42, "tag": "0 LEAKS", "detail": "211/256 · +0.78 pp vs M5U · bare-invoke fix" },
+      { "name": "APPS-Competition", "pct": 90.00, "tag": "27/30", "detail": "Ties 1017 d=2 at d=1 low · +20 pp vs M5U!" }
+    ],
+    "voxel_race": {
+      "standard_8w": "8/8 built (7/8 WebGL) · 5m 18s · 508 pk · 95K tok"
+    },
+    "modes": [
+      { "label": "4× SPARK W1D", "value": "92.49 IQ", "sub": "low d=1 · 293 t/s", "tone": "amber" },
+      { "label": "M5U 1214 W1", "value": "89.24 IQ", "sub": "high d=1 · -3.25 pp", "tone": "cyan" },
+      { "label": "M5U 1017 W9", "value": "90.77 IQ", "sub": "max d=2 · -1.72 pp", "tone": "purple" },
+      { "label": "SPEED VS M5U", "value": "11.4× SLO", "sub": "3.52× 524K · 2.58× 1M", "tone": "green" }
+    ]
+  },
+  "engine_column": {
+    "title": "WAVE 1D STACK & VERIFICATION",
+    "subtitle": "100% Stock nvcc · 0.0000 KL Tuning",
+    "kernel_wins": [
+      { "title": "HW E4M3X4 + STOCK NVCC", "metric": "0/64 GARBLE", "detail": "Caught cubit Pass 3B corruption (+25pp BFCL) + HW e4m3x4 rmsnorm", "tone": "green" },
+      { "title": "NATIVE 1214 CF_MLP", "metric": "2× ON SLO", "detail": "18K native traces (-0.0218 BCE) + GCOUPLE=0.7 -> c=64 low (1,039)", "tone": "cyan" },
+      { "title": "BATCH-PF + DUAL-SAM", "metric": "13.2× TTFT", "detail": "Cold-restart batch-pf (13.2s->1.06s) + COPY_SHARED=64 (864 agent)", "tone": "purple" },
+      { "title": "1214 ENC + ANTHROPIC", "metric": "54/54 TESTS", "detail": "Encoding::V41_1214 (16/16 exact) + /v1/messages + bare-invoke fix", "tone": "amber" }
+    ],
+    "verification_gates": [
+      { "label": "Weights + Engram + 1214 Vision", "value": "0 bad / 95,815", "tone": "green" },
+      { "label": "KL Parity vs Pure-FP8 Gold", "value": "0.000556 · 7/8", "tone": "green" },
+      { "label": "OpenAI + Anthropic tool_audit", "value": "7 / 7 (0 leaks)", "tone": "green" },
+      { "label": "Formal CUDA Invariants + Spec", "value": "39.93M / 39.93M", "tone": "green" },
+      { "label": "IQ v1 Integrity (1,108 items)", "value": "0/0/0/0/0 err", "tone": "cyan" },
+      { "label": "OS Hardening (sparktuner v0.3)", "value": "Uncapped · 0 swap", "tone": "cyan" }
+    ],
+    "platform_note": "100% stock DeepSeek-V4.1-Flash-1214 (552B) on 4× GB10 hits 92.49 IQ at low d=1 (beating M5U high by +3.25 pp), 1,903 tok/s c=120 OFF, 1,039 tok/s c=64 ON, and 16.9K cold 524K (3.52× M5U).",
+    "bottom_badges": [
+      { "value": "92.49 IQ", "label": "1,108 · LOW D=1", "tone": "amber" },
+      { "value": "1,903 t/s", "label": "C=120 MAX SLO", "tone": "green" },
+      { "value": "17.5K PF", "label": "16.9K @ 524K", "tone": "cyan" },
+      { "value": "1.00M", "label": "257ms WARM HIT", "tone": "purple" }
+    ]
+  },
+  "footer": {
+    "left": "Live Dashboard: openllms.bonellisystems.com · Standard: github.com/bonellisystems/openllms-bench · Private Wave 1 R&D",
+    "right": "Pico v2 (ds41f-4xgx10-switchless) @ Wave 1D (657416c · Stock CUDA 13.0 nvcc)"
+  }
+}

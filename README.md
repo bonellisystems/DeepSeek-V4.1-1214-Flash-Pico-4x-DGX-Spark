@@ -1,5 +1,7 @@
 # Project Obsidian Spark (`DeepSeek-V4.1-Flash-1214` on 4× NVIDIA GB10)
 
+![DeepSeek-V4.1-Flash-1214 4× DGX Spark Wave 1D Retina Card](assets/ds1214-4x-spark-w1d-retina-card.png)
+
 > **Private Wave 1 R&D Repository** *(codename until public release)*  
 > **Target Model:** [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) — **100% unmodified stock weights** (`552B` MoE + `96 GiB` 4-rank Engram + native `1214` Vision + official 4-head MTP drafter, `0` abliteration, `0` fine-tuning, `0` `1017` artifacts).  
 > **Engine:** **Pico v2** (`ds41f-4xgx10-switchless`, bare-metal C++/CUDA `dsgb10_rank` built with **100% stock NVIDIA CUDA 13.0 `nvcc`**, `CUBIT_OPT_ENABLE=0` + Rust `dsfront` with `Encoding::V41_1214` & native Anthropic `/v1/messages`).  
@@ -22,6 +24,9 @@
 | **MAX SLO Concurrency — Thinking ON `low` (`temp=1.0, top_p=1.0`)** | **`c=64`: `1,038.7 tok/s`** (`16.23/str`, `dec 19.96`, **`0.844s` p95 TTFT**) · **`c=32`: `773.0 tok/s`** (`24.16/str`, `0.66s`) · **`c=120` pk: `1,238.9 tok/s`** (`1.62s`) | **`2×` MAX SLO concurrency (`c=32 → c=64`), `+101.6%` MAX-SLO agg tok/s (`515 → 1,039`), `+50.0%` at `c=32` (`515 → 773`) — `1.42×` M5U `871.5` @ 128u ON!** |
 | **Cold Prefill (`16K → 1,001,026` tokens)** | **`16K` `14,498` · `32K` `16,264` · `64K` `16,583` · `131K` `17,539` (`16,704` W1D) · `262K` `17,077` · `524K` `16,885.2` (`32.23s`!) · `1M` `10,488.9` (`95.44s`)** | **`+19.7%` @ `524K` (`14,104 → 16,885 tok/s`, `3.52×` M5U `4,798`!)** |
 | **Warm Prefix-Cached TTFT** | **`211–235 ms` @ `131K`** (`99.4%` hit) · **`256.7 ms` @ `1M`** (`99.94%` hit: `1,000,448 / 1,001,028` tok!) | Full 1M native context window verified live |
+| **8-World Voxel Race (`ciru-ai/voxel-race`, `thinking=off`, `--no-tools`)** | **`8/8` built (`7/8` WebGL) · `5m 18.1s` · `507.5 tok/s` pk · `299 tok/s` avg · `94,980` out tok** | Live token-by-token streaming (`23.8–37.4 KB` Three.js HTML/world, `1080p60` MP4 + `2560×1440` contact sheet; `Pirate Cove` hit JS recursion error) |
+
+![8-World Voxel Race Contact Sheet — DeepSeek-V4.1-Flash-1214 Wave 1D](assets/voxel-8w-ds1214-w1d-contact-sheet.png)
 
 ---
 
