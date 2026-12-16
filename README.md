@@ -1,8 +1,8 @@
-# Project Obsidian Spark (`DeepSeek-V4.1-Flash-1214` on 4× NVIDIA GB10)
+# DeepSeek-V4.1-Flash-1214 on 4× NVIDIA DGX Spark (Pico v2)
 
 ![DeepSeek-V4.1-Flash-1214 4× DGX Spark Wave 1E MegaCook Retina Card](assets/ds1214-4x-spark-w1e-retina-card.png)
 
-> **Private Wave 1 R&D Repository** *(codename until public release)*  
+> **Private Wave 1 R&D Repository** *(private until public release)*  
 > **Target Model:** [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) — **100% unmodified stock weights** (`552B` MoE + `96 GiB` 4-rank Engram + native `1214` Vision + official 4-head MTP drafter, `0` abliteration, `0` fine-tuning, `0` `1017` artifacts).  
 > **Engine:** **Pico v2** (`ds41f-4xgx10-switchless`, bare-metal C++/CUDA `dsgb10_rank` built with **100% stock NVIDIA CUDA 13.0 `nvcc`**, `CUBIT_OPT_ENABLE=0` + Rust `dsfront` with `Encoding::V41_1214`, Special-Token-Gated incremental DSML streaming, and native Anthropic `/v1/messages`).  
 > **Hardware:** 4× NVIDIA GB10 cluster (`2×` DGX Spark FE + `2×` HP ZGX Nano G1n AI Station, `512 GB` unified LPDDR5X @ `1,092 GB/s`, switchless 400G ConnectX-7 RoCEv2 ring `MTU 9000`, strictly uncapped `3003 MHz` GPU / `3900 MHz` P-cores, `sparktuner v0.3` zero-clock-cap hardened).
