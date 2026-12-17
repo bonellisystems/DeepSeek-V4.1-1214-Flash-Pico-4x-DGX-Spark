@@ -2,15 +2,31 @@
 """Collect native 1214 DSGB10_STEP_LOG traces and train a 100% native cfmlp_1214.bin (pure NumPy AdamW) + calibrate GCOUPLE_CF & CF_TAIL."""
 from __future__ import annotations
 
+import argparse
 import json
 import math
+import os
 import struct
 import time
 import urllib.request
 from pathlib import Path
 import numpy as np
 
-API_KEY = Path.home() / "api-key".read_text().strip()
+
+def _load_api_key() -> str:
+    if os.environ.get("OPENAI_API_KEY"):
+        return os.environ["OPENAI_API_KEY"].strip()
+    for cand in (
+        os.environ.get("DSGB10_KEY_FILE"),
+        str(Path.home() / ".ds1214_token"),
+        str(Path.home() / "api-key"),
+    ):
+        if cand and Path(cand).is_file():
+            return Path(cand).read_text(encoding="utf-8").strip()
+    return ""
+
+
+API_KEY = _load_api_key()
 URL = "http://127.0.0.1:8888/v1/chat/completions"
 MODEL = "DeepSeek-V4.1-Flash-1214"
 STEP_LOG = Path("/tmp/ds1214_steps.jsonl")
@@ -146,6 +162,17 @@ def parse_steps(path: Path):
     return (X_g, Y_g, M_g), (X_s, Y_s, M_s), (tail_l, tail_y)
 
 def main():
+    global API_KEY, URL, STEP_LOG
+    ap = argparse.ArgumentParser(description="Collect native 1214 DSGB10_STEP_LOG traces and train a cfmlp_1214_w1g.bin confidence gate.")
+    ap.add_argument("--url", default=URL, help="Chat completions endpoint URL")
+    ap.add_argument("--api-key", default=API_KEY, help="Bearer token (defaults to OPENAI_API_KEY / DSGB10_KEY_FILE / ~/.ds1214_token / ~/api-key)")
+    ap.add_argument("--step-log", default=str(STEP_LOG), help="Path to DSGB10_STEP_LOG JSONL file")
+    ap.add_argument("--out", default=str(Path.home() / "ds1214" / "cfmlp_1214_w1g.bin"), help="Output .bin path (5,536 bytes = 1,384 float32)")
+    args = ap.parse_args()
+    URL = args.url
+    API_KEY = args.api_key
+    STEP_LOG = Path(args.step_log)
+
     print(f"=== Collecting native 1214 traces ({len(PROMPTS)} diverse c=1 prompts) ===", flush=True)
     tot = 0
     for i, (cat, think, temp, pr) in enumerate(PROMPTS):
@@ -241,7 +268,8 @@ def main():
     words.extend(b2.astype(np.float32).tolist())
     words.extend(a_v.astype(np.float32).tolist())
     assert len(words) == 1384
-    out_bin = Path.home() / "ds1214" / "cfmlp_1214.bin"
+    out_bin = Path(args.out)
+    out_bin.parent.mkdir(parents=True, exist_ok=True)
     out_bin.write_bytes(struct.pack("<1384f", *words))
     print(f"Saved {out_bin} ({out_bin.stat().st_size} bytes)", flush=True)
 

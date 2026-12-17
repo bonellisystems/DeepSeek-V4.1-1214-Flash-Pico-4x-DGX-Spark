@@ -90,12 +90,95 @@ Built directly on our verified Wave 1F stock-`nvcc` binary (`e8b74de`, `0 LOCAL`
 
 ---
 
+## Quick Start & Full Reproduction (Wave 1G)
+
+Run from **rank 0** (`node0`) across your 4× NVIDIA GB10 (`sm_121a`) switchless ConnectX-7 ring.
+
+### 1. Clone Base Pico v2 (`fa535b1`) & Apply the 4 Wave 1A–1G Patches
+
+> **Important base-commit note:** Apply the 4 incremental patches onto [`bonellisystems/DeepSeek-V4.1-Flash-Pico-4x-DGX-Spark`](https://github.com/bonellisystems/DeepSeek-V4.1-Flash-Pico-4x-DGX-Spark) at **`fa535b1`** (Wave 12). Later commit `f839c39` (Wave 12.1) backported Bug #8's `spec.cu` fix from Wave 1E and will conflict with `wave1e-ds1214-megacook.patch`.
+
+```bash
+mkdir -p ~/ds1214/{bin,engram,engram-src,logs,service,spill,weights}
+
+# Clone this repo (patches, scripts, calibrated CF-MLP gates)
+git clone https://github.com/bonellisystems/DeepSeek-V4.1-1214-Flash-Pico-4x-DGX-Spark.git ~/ds1214-recipe
+
+# Clone base Pico v2 at fa535b1 and apply all 4 patches cleanly (zero conflicts)
+git clone https://github.com/bonellisystems/DeepSeek-V4.1-Flash-Pico-4x-DGX-Spark.git ~/ds1214/pico
+git -C ~/ds1214/pico checkout fa535b1
+for p in wave1-ds1214-pico.patch wave1e-ds1214-megacook.patch wave1f-ds1214-ratchet.patch wave1g-dsfront-budget.patch; do
+  git -C ~/ds1214/pico apply --whitespace=nowarn "$HOME/ds1214-recipe/patches/$p"
+done
+```
+
+### 2. Build Engine (Stock CUDA 13.0 `nvcc`) & Rust `dsfront`
+
+```bash
+export CUDA_HOME=/usr/local/cuda-13.0
+export CUBIT_OPT_ENABLE=0
+
+cmake -S ~/ds1214/pico/ds41f-4xgx10-switchless/engine -B ~/ds1214/build-w1g
+cmake --build ~/ds1214/build-w1g -j8
+(cd ~/ds1214/pico/ds41f-4xgx10-switchless/frontend && cargo build --release -j8)
+
+cp ~/ds1214/build-w1g/server/dsgb10_rank ~/ds1214/bin/dsgb10_rank
+cp ~/ds1214/pico/ds41f-4xgx10-switchless/frontend/target/release/dsfront ~/ds1214/bin/dsfront
+```
+
+### 3. Download Stock `1214` Weights, Convert, Pack Engram & Copy `cfmlp_1214_w1g.bin`
+
+```bash
+# Download 100% official DeepSeek-V4.1-Flash-1214 checkpoint (~475 GiB)
+bash ~/ds1214-recipe/scripts/download_ds1214.sh ~/ds1214/hf-official
+cp ~/ds1214/hf-official/tokenizer.json ~/ds1214/tokenizer.json
+
+# Convert 4 rank shards (~73 GiB each) + pack 96 GiB NVMe Engram + hashmap
+for r in 0 1 2 3; do
+  ~/ds1214/build-w1g/weights/dsw_convert --ckpt ~/ds1214/hf-official --rank "$r" --out ~/ds1214/weights/rank${r}.dsw --threads 4 --mem-gib 8
+  ~/ds1214/build-w1g/engram/engram_pack ~/ds1214/hf-official ~/ds1214/engram-src "$r"
+done
+python3 ~/ds1214/pico/ds41f-4xgx10-switchless/engine/engram/py/make_hashmap_stdlib.py \
+  ~/ds1214/hf-official ~/ds1214/engram-src/engram_hashmap.bin
+
+# Stage rank 0 Engram symlinks locally
+ln -sfn ~/ds1214/engram-src/engram-l1-r0of4.bin ~/ds1214/engram/engram-l1-r0of4.bin
+ln -sfn ~/ds1214/engram-src/engram-l14-r0of4.bin ~/ds1214/engram/engram-l14-r0of4.bin
+ln -sfn ~/ds1214/engram-src/engram_hashmap.bin ~/ds1214/engram/engram_hashmap.bin
+
+# Install calibrated Wave 1G CF-MLP gate on rank 0 AND distribute to ranks 1..3
+# (spec.cu requires the identical 5,536-byte file at ~/ds1214/cfmlp_1214_w1g.bin on ALL 4 ranks!)
+cp ~/ds1214-recipe/cfmlp_1214_w1g.bin ~/ds1214/cfmlp_1214_w1g.bin
+```
+
+Distribute `rank{1..3}.dsw`, `engram-l{1,14}-r{1..3}of4.bin`, `engram_hashmap.bin`, and `cfmlp_1214_w1g.bin` to `~/ds1214/` on ranks `1..3`, copy [`fleet.conf.example`](fleet.conf.example) to `~/ds1214/fleet.conf` with your cluster IPs/SSH hosts, and create your API token file (`chmod 600 ~/.ds1214_token`).
+
+### 4. Optional `1214` Vision Sidecar & Launch
+
+```bash
+# Optional: extract compact 971 MB 1214 vision bundle + launch isolated sidecar on 127.0.0.1:18951
+python3 ~/ds1214-recipe/scripts/extract_vision_1214.py --src ~/ds1214/hf-official --dst ~/ds1214/vision-ckpt
+docker build -f ~/ds1214-recipe/vision.Dockerfile -t dsgx10-vision:v2 ~/ds1214-recipe
+bash ~/ds1214-recipe/scripts/vision-enc-1214.sh
+
+# Launch Wave 1G Production Champion (100% unmodified stock 1214 weights)
+bash ~/ds1214-recipe/scripts/start-1214-w1g.sh start
+# Stop:
+bash ~/ds1214-recipe/scripts/stop-1214.sh
+```
+
+---
+
 ## Artifacts & Reproducibility
 
+- **Calibrated DSpark Confidence-Gate MLPs (5,536 bytes each = `1,384` raw IEEE-754 little-endian `float32` weights of a `15→64→5` residual MLP: `15` `mu` + `15` `sd` + `64×15` `W1` + `64` `b1` + `5×64` `W2` + `5` `b2` + `5` `a` — zero strings, zero prompts, zero model weights, zero secrets):**
+  - **Wave 1G Production (`DEC_FP4=15` + `GCOUPLE=0.8`, Val BCE `0.3060`):** [`cfmlp_1214_w1g.bin`](cfmlp_1214_w1g.bin) (`sha256: a92228eb15b9ea58cdae597ff42b229399bed8bce6191cfc2ba4c00aa096defa`) — copy to `~/ds1214/cfmlp_1214_w1g.bin` on all 4 ranks.
+  - **Wave 1D–1F Pure-FP8 (`DEC_FP4=0` + `GCOUPLE=0.7`):** [`cfmlp_1214.bin`](cfmlp_1214.bin) (`sha256: eb64813c9ed1c4e841e7f80a46b2a35035f1f55fb8ace5688d3365dbe7f50888`) — used by [`start-1214.sh.example`](start-1214.sh.example).
+  - **Retrain / Recalibrate from Scratch:** [`scripts/collect_and_train_cfmlp_1214.py`](scripts/collect_and_train_cfmlp_1214.py) (pure NumPy AdamW).
 - **Wave 1G Bonelli 4K Retina Card (`3840 × 2160`):** [`assets/ds1214-4x-spark-w1g-retina-card.png`](assets/ds1214-4x-spark-w1g-retina-card.png) · [`assets/ds1214-4x-spark-w1g-4k-retina.html`](assets/ds1214-4x-spark-w1g-4k-retina.html) · [`scripts/render_w1g_4k_retina.py`](scripts/render_w1g_4k_retina.py)
-- **Wave 1G Production Launch & Patch:** [`scripts/start-1214-w1g.sh`](scripts/start-1214-w1g.sh) · [`patches/wave1g-dsfront-budget.patch`](patches/wave1g-dsfront-budget.patch)
+- **Wave 1G Launch, Stop, Vision & Cluster Config:** [`scripts/start-1214-w1g.sh`](scripts/start-1214-w1g.sh) · [`scripts/stop-1214.sh`](scripts/stop-1214.sh) · [`scripts/vision-enc-1214.sh`](scripts/vision-enc-1214.sh) · [`vision.Dockerfile`](vision.Dockerfile) · [`scripts/extract_vision_1214.py`](scripts/extract_vision_1214.py) · [`fleet.conf.example`](fleet.conf.example) · [`patches/wave1g-dsfront-budget.patch`](patches/wave1g-dsfront-budget.patch)
 - **Raw Wave 1G JSON Receipts:** [`results/wave1g_prod/`](results/wave1g_prod/) (`conc_off_gate1.json`, `conc_low_t1_te7_full.json`, `conc_low_t0_te7_full.json`, `prefill_aligned_gate3.json`, `prefill_16k_524k_gate1.json`, `prefill_1m_gate1.json`, `decode_1m_gate3.json`, `decode_1m_over1m_final.json`, `decode_workloads_final.json`, `kl_final.json`, `tool_audit_final.json`, `torture_10k_w1g_final.json`, `iq_fast_gate1.json`, `iq_ifeval_gate1.json`, `iq_remaining_w1g.json`, `iq_code_te7.json`, `iq_code_toea412.json`)
-- **Base Patches:** [`patches/wave1f-ds1214-ratchet.patch`](patches/wave1f-ds1214-ratchet.patch) · [`patches/wave1e-ds1214-megacook.patch`](patches/wave1e-ds1214-megacook.patch) · [`patches/wave1-ds1214-pico.patch`](patches/wave1-ds1214-pico.patch)
+- **Base Patches (apply onto `fa535b1` in order):** [`patches/wave1-ds1214-pico.patch`](patches/wave1-ds1214-pico.patch) · [`patches/wave1e-ds1214-megacook.patch`](patches/wave1e-ds1214-megacook.patch) · [`patches/wave1f-ds1214-ratchet.patch`](patches/wave1f-ds1214-ratchet.patch) · [`patches/wave1g-dsfront-budget.patch`](patches/wave1g-dsfront-budget.patch)
 - **Voxel Contact Sheets (`8W` & `68W` MAX SLO `thinking=low` + Tools ON):**
   - ![8-World Voxel Race Contact Sheet (low + tools, 8/8 0-err) — DeepSeek-V4.1-Flash-1214](assets/voxel-8w-ds1214-w1f-low-tools-contact-sheet.png)
   - ![68-World MAX SLO Mega Voxel Contact Sheet (low + tools, 68/68, 3,456 pk) — DeepSeek-V4.1-Flash-1214](assets/voxel-68w-ds1214-w1f-low-tools-contact-sheet.png)

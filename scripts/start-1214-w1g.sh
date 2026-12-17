@@ -16,7 +16,7 @@ if [ "${1:-start}" = "start" ] || [ "${1:-start}" = "restart" ]; then
     < "$HOME/ds1214/pico/ds41f-4xgx10-switchless/tools/evict_cache.py" >/dev/null 2>&1 || true
 fi
 
-# Wave 1G Production Champion: 100% Unmodified Stock DeepSeek-V4.1-Flash-1214 (DEC_FP4=15 SKIP=2 DEC_GATE=1, WIDE_FP4=0 Exact-FP8 Wide, PF_DENSE_FP4=12, OEA=2,24,9 + DSML_EXACT=1 + THINK_OEA=2,24, GCOUPLE=0.8)
+# Wave 1G Production Champion: 100% Unmodified Stock DeepSeek-V4.1-Flash-1214 (DEC_FP4=15 SKIP=2 DEC_GATE=1, WIDE_FP4=0 Exact-FP8 Wide, PF_DENSE_FP4=12, OEA=2,24,9 + DSML_EXACT=1 + THINK_EXACT=7, GCOUPLE=0.8)
 # + Branch A: Sub-linear bit-exact 1M indexer (ReLU-Chord), 1 MiB RoCE transit cap (kills 67-270ms agF spikes), zero-spill mHC/MoE + discard.global.L2 + zero-on-consume
 # + Branch B: 34/34 zero-spill decode/norm/router/sampler kernels, PDL cascade fix, Wide 2D-masked CERT=2 LM head (R=17..640), 38-gen GB10 evolution winners
 # + Branch C: 224 concurrent slots (kUnitMul=32, 1x1M + 223x32K), Lookahead Engram Prefetch, BF16 TC markov_wide_kernel, 20.9x k_mix_ranks, safe multi-user Dual-SAM (kCopyWin=32)
@@ -29,7 +29,7 @@ export DSGB10_ENGINE_ARGS="\
 --setenv DSGB10_WIDE_THRESH=0.08 --setenv DSGB10_WIDE_COST=19,2.45,58,0.68,144,0.36,0.042 \
 --setenv DSGB10_BATCH_PREFILL=1024,2 --setenv DSGB10_BATCH_PREFILL_WAIT_MS=14,8,45 --setenv DSGB10_BATCH_PREFILL_MINTOK=128 \
 --draft-head4 --draft-markov8 --setenv DSGB10_HEAD4_C1=1 \
---setenv DSGB10_CF_MLP=$HOME/ds1214/cfmlp_1214_w1g.bin --setenv DSGB10_CF_ALPHA=1.0 --setenv DSGB10_CF_MLP_BATCH=0 \
+--setenv DSGB10_CF_MLP=${DSGB10_CF_MLP_PATH:-$HOME/ds1214/cfmlp_1214_w1g.bin} --setenv DSGB10_CF_ALPHA=1.0 --setenv DSGB10_CF_MLP_BATCH=0 \
 --setenv DSGB10_GCOUPLE_CF=0.835,-0.044 --setenv DSGB10_GCOUPLE_CFB=1.0,0.0 --setenv DSGB10_CF_TAIL=0.355,0.473 \
 --setenv DSGB10_CERT=2 --setenv DSGB10_WIDE_CERT=1 --setenv DSGB10_WIDE_MOE_BM=auto --setenv DSGB10_WIDE_SH=1 --setenv DSGB10_WIDE_AR=2 \
 --setenv DSGB10_L2PF=d:d0=30,da=25,db=35,dh=25/c2:plan=wqa+wqb+woa+wob+gate+sh13+sh2,u1=wob,u2=wob,u3=wob,u4=sh2,w1=60,w2=30,w3=15,w3i=30,w4=35 \
