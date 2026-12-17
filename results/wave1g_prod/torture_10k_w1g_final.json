@@ -1,0 +1,2125 @@
+{
+  "pass": true,
+  "seed": 20261216,
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "max_slots": 224,
+  "tiers": [
+    1,
+    17,
+    33,
+    68,
+    101,
+    126,
+    180,
+    224
+  ],
+  "max_ctx_tier": "128k",
+  "phase_a": {
+    "skipped": true,
+    "pass": true
+  },
+  "aggregate": {
+    "total_requests": 10000,
+    "completed_200": 7587,
+    "clean_4xx": 1210,
+    "intentional_abort": 1203,
+    "unexpected_failures": 0,
+    "unexpected_5xx": 0,
+    "hang_or_transport_err": 0,
+    "invariant_violations": 0,
+    "total_wall_s": 1016.69,
+    "aggregate_rps": 9.84
+  },
+  "pre_health": {
+    "status": 200,
+    "body": "ok"
+  },
+  "post_health": {
+    "status": 200,
+    "body": "ok"
+  },
+  "greedy_bit_exact": true,
+  "pre_greedy_gate": {
+    "oai_math_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "2c769588ed37a2d57da2524f5d60920ea506028257855d83b6a7912196375b6a",
+      "content": "400",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "oai_engram_heavy_greedy_stream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "29a58717a4f30a0f14e35c3c53cb60ca2b4014b162f186caa0a488c826b2b2a5",
+      "content": "Newton, Kepler, Noether, Maxwell",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "oai_think_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+      "content": "kraps",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "anth_chat_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "c65f8ca17a7b9792181d0daed3fb7cc19eaec86dde05a2c268134cb0f5e09584",
+      "content": "2, 3, 5, 7, 11, 13",
+      "tool_calls": [],
+      "reason": ""
+    }
+  },
+  "post_greedy_gate": {
+    "oai_math_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "2c769588ed37a2d57da2524f5d60920ea506028257855d83b6a7912196375b6a",
+      "content": "400",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "oai_engram_heavy_greedy_stream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "29a58717a4f30a0f14e35c3c53cb60ca2b4014b162f186caa0a488c826b2b2a5",
+      "content": "Newton, Kepler, Noether, Maxwell",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "oai_think_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+      "content": "kraps",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "anth_chat_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "c65f8ca17a7b9792181d0daed3fb7cc19eaec86dde05a2c268134cb0f5e09584",
+      "content": "2, 3, 5, 7, 11, 13",
+      "tool_calls": [],
+      "reason": ""
+    }
+  },
+  "waves": [
+    {
+      "wave": "W0_burst_c1",
+      "concurrency": 1,
+      "wall_s": 0.21,
+      "rps": 9.46,
+      "counts": {
+        "total": 2,
+        "completed_200": 1,
+        "clean_4xx": 0,
+        "intentional_abort": 1,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "stop_anthropic": {
+          "ok": 1,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 1,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {},
+      "warm_prefix_hits": "0/0",
+      "ttft": {
+        "count": 1,
+        "p50_ms": 105.49,
+        "p95_ms": 105.49,
+        "p99_ms": 105.49,
+        "max_ms": 105.49
+      },
+      "itl": {
+        "count": 2,
+        "p50_ms": 19.79,
+        "p95_ms": 27.12,
+        "p99_ms": 27.12,
+        "max_ms": 27.12
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W1_burst_c17",
+      "concurrency": 17,
+      "wall_s": 29.4,
+      "rps": 2.45,
+      "counts": {
+        "total": 72,
+        "completed_200": 47,
+        "clean_4xx": 11,
+        "intentional_abort": 14,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "abort_stream_rst": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 1,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 7,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 6,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 1,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 2,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 3,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 1,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 3,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 1,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 1,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 1,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "med": 3,
+        "short": 4,
+        "128k": 1,
+        "1tok": 2,
+        "16k": 1,
+        "64k": 1
+      },
+      "warm_prefix_hits": "1/8",
+      "ttft": {
+        "count": 32,
+        "p50_ms": 670.68,
+        "p95_ms": 2004.04,
+        "p99_ms": 2364.79,
+        "max_ms": 2364.79
+      },
+      "itl": {
+        "count": 587,
+        "p50_ms": 0.01,
+        "p95_ms": 2509.49,
+        "p99_ms": 12158.91,
+        "max_ms": 12540.29
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W2_burst_c33",
+      "concurrency": 33,
+      "wall_s": 58.79,
+      "rps": 3.56,
+      "counts": {
+        "total": 209,
+        "completed_200": 167,
+        "clean_4xx": 20,
+        "intentional_abort": 22,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "malformed_deep_nested_json_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 4,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 3,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 7,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 19,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 1,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 5,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 4,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 9,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 9,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 10,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 13,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 1,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 19,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 2,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 7,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 12,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 3,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "128k": 2,
+        "med": 6,
+        "1tok": 6,
+        "short": 13,
+        "16k": 1,
+        "64k": 1
+      },
+      "warm_prefix_hits": "17/26",
+      "ttft": {
+        "count": 103,
+        "p50_ms": 881.48,
+        "p95_ms": 12666.18,
+        "p99_ms": 15516.59,
+        "max_ms": 17546.2
+      },
+      "itl": {
+        "count": 2012,
+        "p50_ms": 0.01,
+        "p95_ms": 1367.97,
+        "p99_ms": 12644.07,
+        "max_ms": 14475.89
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W3_burst_c68",
+      "concurrency": 68,
+      "wall_s": 89.44,
+      "rps": 6.44,
+      "counts": {
+        "total": 576,
+        "completed_200": 414,
+        "clean_4xx": 79,
+        "intentional_abort": 83,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "malformed_lone_surrogate_oai": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 4,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 51,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 3,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 32,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 3,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 7,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 3,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 56,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 20,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 3,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 42,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 12,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 9,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 15,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 7,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 13,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 4,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 23,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 4,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 39,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 3,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 23,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 6,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 15,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 3,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 29,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 1,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 25,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 3,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 1,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 18,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 1,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "1tok": 20,
+        "128k": 4,
+        "64k": 5,
+        "med": 18,
+        "16k": 10,
+        "short": 22
+      },
+      "warm_prefix_hits": "37/76",
+      "ttft": {
+        "count": 255,
+        "p50_ms": 1256.39,
+        "p95_ms": 11949.64,
+        "p99_ms": 18757.16,
+        "max_ms": 18759.36
+      },
+      "itl": {
+        "count": 4446,
+        "p50_ms": 0.01,
+        "p95_ms": 3982.67,
+        "p99_ms": 8167.2,
+        "max_ms": 20881.54
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W4_burst_c101",
+      "concurrency": 101,
+      "wall_s": 111.29,
+      "rps": 9.61,
+      "counts": {
+        "total": 1070,
+        "completed_200": 809,
+        "clean_4xx": 132,
+        "intentional_abort": 129,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "malformed_bad_anth_tool_choice": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 7,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 79,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 7,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 50,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 3,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 3,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 9,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 10,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 19,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 6,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 20,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 3,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 24,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 107,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 2,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 88,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 24,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 26,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 15,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 7,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 8,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 38,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 63,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 9,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 30,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 2,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 64,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 5,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 38,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 10,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 10,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 8,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 39,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 6,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 5,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 47,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 9,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 7,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 1,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "16k": 25,
+        "med": 32,
+        "128k": 7,
+        "1tok": 31,
+        "64k": 16,
+        "short": 44
+      },
+      "warm_prefix_hits": "118/131",
+      "ttft": {
+        "count": 481,
+        "p50_ms": 1614.07,
+        "p95_ms": 11559.35,
+        "p99_ms": 26719.09,
+        "max_ms": 29482.28
+      },
+      "itl": {
+        "count": 8568,
+        "p50_ms": 0.01,
+        "p95_ms": 2648.3,
+        "p99_ms": 8331.84,
+        "max_ms": 92941.0
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W5_burst_c126",
+      "concurrency": 126,
+      "wall_s": 148.67,
+      "rps": 10.78,
+      "counts": {
+        "total": 1602,
+        "completed_200": 1223,
+        "clean_4xx": 184,
+        "intentional_abort": 195,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "abort_stream_rst": {
+          "ok": 131,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 9,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 13,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 11,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 64,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 7,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 12,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 43,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 10,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 13,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 22,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 3,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 10,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 29,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 150,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 43,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 138,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 2,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 26,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 30,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 9,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 10,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 12,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 9,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 69,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 6,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 43,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 39,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 10,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 95,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 97,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 31,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 7,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 11,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 54,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 8,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 6,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 65,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 4,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 59,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 7,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 3,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "med": 72,
+        "16k": 32,
+        "1tok": 55,
+        "short": 76,
+        "128k": 17,
+        "64k": 18
+      },
+      "warm_prefix_hits": "192/193",
+      "ttft": {
+        "count": 767,
+        "p50_ms": 1666.46,
+        "p95_ms": 7991.49,
+        "p99_ms": 34320.67,
+        "max_ms": 34327.37
+      },
+      "itl": {
+        "count": 13797,
+        "p50_ms": 0.01,
+        "p95_ms": 2929.38,
+        "p99_ms": 3870.82,
+        "max_ms": 138702.82
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W6_burst_c180",
+      "concurrency": 180,
+      "wall_s": 257.64,
+      "rps": 10.36,
+      "counts": {
+        "total": 2670,
+        "completed_200": 2032,
+        "clean_4xx": 329,
+        "intentional_abort": 309,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "abort_stream_rst": {
+          "ok": 204,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 18,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 14,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 13,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 22,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 13,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 14,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 15,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 105,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 16,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 17,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 13,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 18,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 14,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 21,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 10,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 38,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 30,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 10,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 17,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 5,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 225,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 80,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 53,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 219,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 56,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 56,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 14,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 13,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 15,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 19,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 7,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 101,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 21,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 17,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 85,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 68,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 39,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 164,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 166,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 53,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 15,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 12,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 105,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 9,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 11,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 9,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 102,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 94,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 19,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 7,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "1tok": 125,
+        "med": 83,
+        "short": 128,
+        "64k": 28,
+        "16k": 51,
+        "128k": 20
+      },
+      "warm_prefix_hits": "299/305",
+      "ttft": {
+        "count": 1255,
+        "p50_ms": 2000.55,
+        "p95_ms": 20992.77,
+        "p99_ms": 63428.41,
+        "max_ms": 66549.99
+      },
+      "itl": {
+        "count": 21501,
+        "p50_ms": 118.4,
+        "p95_ms": 3812.05,
+        "p99_ms": 5570.67,
+        "max_ms": 175974.95
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W7_burst_c224",
+      "concurrency": 224,
+      "wall_s": 315.11,
+      "rps": 12.06,
+      "counts": {
+        "total": 3799,
+        "completed_200": 2894,
+        "clean_4xx": 455,
+        "intentional_abort": 450,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "abort_stream_rst": {
+          "ok": 282,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 21,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 19,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 21,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 19,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 24,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 20,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 21,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 28,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 14,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 168,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 29,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 24,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 19,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 22,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 18,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 14,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 23,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 17,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 20,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 9,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 24,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 25,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 21,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 49,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 26,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 14,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 23,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 13,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 113,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 15,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 343,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 103,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 158,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 12,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 35,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 72,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 92,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 296,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 11,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 23,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 22,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 14,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 160,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 116,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 59,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 152,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 9,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 25,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 84,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 53,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 16,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 234,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 184,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 18,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 13,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 159,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 13,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 11,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 28,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 31,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "16k": 78,
+        "128k": 34,
+        "1tok": 142,
+        "med": 148,
+        "short": 186,
+        "64k": 39
+      },
+      "warm_prefix_hits": "445/446",
+      "ttft": {
+        "count": 1756,
+        "p50_ms": 2192.14,
+        "p95_ms": 15002.35,
+        "p99_ms": 25221.54,
+        "max_ms": 33324.7
+      },
+      "itl": {
+        "count": 30913,
+        "p50_ms": 277.83,
+        "p95_ms": 4245.99,
+        "p99_ms": 9149.95,
+        "max_ms": 302749.22
+      },
+      "replays_saved": 0,
+      "sample_failures": []
+    }
+  ]
+}

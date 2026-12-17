@@ -1,0 +1,16 @@
+{
+  "off": {
+    "prompt_tokens": 1017015,
+    "cached": 0,
+    "comp_tokens": 128,
+    "ttft_s": 60.888,
+    "decode_tps": 73.22
+  },
+  "low": {
+    "prompt_tokens": 1017041,
+    "cached": 0,
+    "comp_tokens": 128,
+    "ttft_s": 62.883,
+    "decode_tps": 116.79
+  }
+}

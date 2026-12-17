@@ -1,0 +1,24 @@
+{
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "cold": [
+    {
+      "prompt_tokens": 16292,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 1.1829,
+      "prefill_tok_s": 13773.1,
+      "wall_s": 1.231,
+      "target_depth": 15700
+    },
+    {
+      "prompt_tokens": 32654,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 1.9942,
+      "prefill_tok_s": 16374.6,
+      "wall_s": 2.044,
+      "target_depth": 31500
+    }
+  ],
+  "warm": null
+}

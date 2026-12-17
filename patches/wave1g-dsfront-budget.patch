@@ -1,0 +1,83 @@
+diff --git a/ds41f-4xgx10-switchless/frontend/src/server.rs b/ds41f-4xgx10-switchless/frontend/src/server.rs
+index 4e81564..699522d 100644
+--- a/ds41f-4xgx10-switchless/frontend/src/server.rs
++++ b/ds41f-4xgx10-switchless/frontend/src/server.rs
+@@ -437,6 +437,7 @@ pub struct Prepared {
+     pub stream: bool,
+     pub include_usage: bool,
+     pub max_tokens: u32,
++    pub thinking_budget: Option<u32>,
+     pub temperature: f32,
+     pub top_p: f32,
+     pub top_k: u32,
+@@ -514,7 +515,7 @@ fn invalid_effort(v: &Value) -> String {
+ }
+ 
+ /// A request's own `thinking` field, the on/off switch other OpenAI-compatible servers take:
+-/// `{"type": "enabled"}` or `{"type": "disabled"}` (other keys, such as budget_tokens, are ignored), or
++/// `{"type": "enabled", "budget_tokens": N}` or `{"type": "disabled"}`, or
+ /// a plain boolean. `auto` and `adaptive` leave the choice to the server default. Anything else is an
+ /// error rather than a switch that is silently ignored.
+ fn thinking_switch(v: &Value) -> Result<Option<bool>, String> {
+@@ -957,6 +958,21 @@ pub fn prepare(cfg: &ServerConfig, req: &Value) -> Result<Prepared, String> {
+             _ => return Err("max_tokens must be a positive integer".into()),
+         },
+     };
++    let raw_tb = r
++        .get("thinking")
++        .and_then(Value::as_object)
++        .and_then(|o| o.get("budget_tokens"))
++        .filter(|v| !v.is_null())
++        .or_else(|| r.get("thinking_budget").filter(|v| !v.is_null()))
++        .or_else(|| ctk.and_then(|c| c.get("thinking_budget")).filter(|v| !v.is_null()));
++    let thinking_budget = match raw_tb {
++        None => None,
++        Some(v) => match num_i64(v) {
++            Some(0) => None,
++            Some(n) if n >= 1 => Some((n as u64).min(cfg.max_tokens_cap as u64) as u32),
++            _ => return Err("thinking budget_tokens must be a non-negative integer".into()),
++        },
++    };
+     let fnum = |k: &str| r.get(k).filter(|v| !v.is_null()).map(|v| num_f64(v).filter(|x| x.is_finite()).ok_or(format!("{k} must be a finite number"))).transpose();
+     let mut temperature = fnum("temperature")?.map_or(cfg.default_temperature, |t| t as f32);
+     let mut top_p = fnum("top_p")?.map_or(cfg.default_top_p, |t| t as f32);
+@@ -1053,6 +1069,7 @@ pub fn prepare(cfg: &ServerConfig, req: &Value) -> Result<Prepared, String> {
+         stream,
+         include_usage,
+         max_tokens,
++        thinking_budget,
+         temperature,
+         top_p,
+         top_k,
+@@ -1655,16 +1672,26 @@ async fn start(app: &Arc<App>, p: &mut Prepared, pass: Pass) -> Result<Gen, ApiE
+             format!("the prompt is {} tokens; the context window is {ctx}", plan.ids.len()),
+         ));
+     }
++    let eff_budget = p.thinking_budget.unwrap_or(app.cfg.thinking_budget);
+     let use_reserve = p.mode == ThinkingMode::Thinking
+-        && app.cfg.thinking_reserve > 0
+-        && p.max_tokens >= app.cfg.thinking_reserve_min;
+-    let phase1_cap = if use_reserve && app.cfg.thinking_budget > 0 {
+-        p.max_tokens.min(app.cfg.thinking_budget)
++        && ((app.cfg.thinking_reserve > 0 && p.max_tokens >= app.cfg.thinking_reserve_min)
++            || (p.thinking_budget.is_some() && p.max_tokens > eff_budget));
++    let phase1_cap = if use_reserve && eff_budget > 0 {
++        p.max_tokens.min(eff_budget)
+     } else {
+         p.max_tokens
+     };
+     let max_new = (phase1_cap as usize).min(ctx - plan.ids.len()) as u32;
+-    let reserve_left = if use_reserve { app.cfg.thinking_reserve.min(p.max_tokens) } else { 0 };
++    let reserve_left = if use_reserve {
++        let base_res = if p.thinking_budget.is_some() {
++            app.cfg.thinking_reserve.max(p.max_tokens.saturating_sub(phase1_cap))
++        } else {
++            app.cfg.thinking_reserve
++        };
++        base_res.min(p.max_tokens)
++    } else {
++        0
++    };
+     let mut stop_ids = p.stop_ids.clone();
+     if !p.ignore_eos {
+         stop_ids.push(info.eos_id);

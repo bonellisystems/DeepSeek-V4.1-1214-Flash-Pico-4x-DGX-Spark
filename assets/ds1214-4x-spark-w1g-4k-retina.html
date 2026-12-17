@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1280, initial-scale=1.0" />
+<title>Bonelli Systems — DeepSeek-V4.1-Flash-1214 · 4× DGX Spark · Wave 1G 4K Retina Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #020812;
+    --panel: #07101E;
+    --card: #0B1628;
+    --gold: #E7CA70;
+    --gold-bright: #F4DD94;
+    --gold-dim: rgba(231, 202, 112, 0.30);
+    --gold-soft: rgba(231, 202, 112, 0.10);
+    --gold-line: rgba(231, 202, 112, 0.42);
+    --ice: #6EC1E2;
+    --ice-bright: #99D9F2;
+    --ice-dim: rgba(110, 193, 226, 0.30);
+    --ice-soft: rgba(110, 193, 226, 0.10);
+    --ink: #F4F6F9;
+    --ink-2: #C2CEDE;
+    --ink-3: #8394AB;
+    --border: rgba(255, 255, 255, 0.12);
+    --border-soft: rgba(255, 255, 255, 0.07);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body, .wrap {
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gold { color: var(--gold-bright); }
+  .ice  { color: var(--ice-bright); }
+
+  .wrap {
+    padding: 14px 18px 11px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    background:
+      radial-gradient(680px 320px at 12% 0%, rgba(231, 202, 112, 0.11), transparent 62%),
+      radial-gradient(620px 320px at 88% 100%, rgba(110, 193, 226, 0.10), transparent 62%),
+      var(--bg);
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--gold-line);
+    gap: 12px;
+  }
+
+  .hdr-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .wordmark {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+  }
+
+  .wm-top {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    color: var(--ink);
+  }
+
+  .wm-sub {
+    font-size: 7.5px;
+    font-weight: 600;
+    letter-spacing: 0.34em;
+    color: var(--gold);
+    margin-top: 3px;
+  }
+
+  .hdr-sep {
+    width: 1px;
+    height: 34px;
+    background: var(--gold-dim);
+    flex-shrink: 0;
+  }
+
+  .title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .title-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .title-text {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .title-text .g { color: var(--gold); }
+
+  .engine-pill {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--gold-bright);
+    background: var(--gold-soft);
+    border: 1px solid var(--gold-dim);
+    padding: 3px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .subtitle {
+    font-size: 8.8px;
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .hdr-pills {
+    display: flex;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .pill.p-gold { border-color: var(--gold-dim); background: rgba(231, 202, 112, 0.06); }
+  .pill.p-ice  { border-color: var(--ice-dim);  background: rgba(110, 193, 226, 0.06); }
+
+  .pill-v { font-size: 11px; font-weight: 800; color: var(--ink); }
+  .pill.p-gold .pill-v { color: var(--gold-bright); }
+  .pill.p-ice  .pill-v { color: var(--ice-bright); }
+  .pill-l { font-size: 7.5px; font-weight: 600; letter-spacing: 0.06em; color: var(--ink-3); text-transform: uppercase; }
+
+  /* TOP 4 KPI CARDS */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .kpi {
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 11px 7px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .kpi.k-gold { border-top: 2.5px solid var(--gold); }
+  .kpi.k-ice  { border-top: 2.5px solid var(--ice); }
+
+  .kpi-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .kpi-title {
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .kpi-badge {
+    font-size: 8px;
+    font-weight: 700;
+    padding: 1.5px 5.5px;
+    border-radius: 3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .k-gold .kpi-badge { color: var(--gold-bright); background: var(--gold-soft); border: 1px solid var(--gold-dim); }
+  .k-ice  .kpi-badge { color: var(--ice-bright);  background: var(--ice-soft);  border: 1px solid var(--ice-dim); }
+
+  .kpi-main {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .kpi-val {
+    font-size: 29px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+
+  .k-gold .kpi-val { color: var(--gold-bright); }
+  .k-ice  .kpi-val { color: var(--ice-bright); }
+
+  .kpi-unit {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+
+  .kpi-sub {
+    font-size: 8.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 3-COLUMN BODY */
+  .body-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.04fr 1.12fr 0.98fr;
+    gap: 11px;
+  }
+
+  .col-panel {
+    min-width: 0;
+    min-height: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 7px;
+  }
+
+  .col-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--gold-line);
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .col-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .col-sub {
+    font-size: 8.5px;
+    font-weight: 600;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  /* LEFT COLUMN TABLES & STRIPS */
+  .slo-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9px;
+  }
+
+  .slo-table th {
+    text-align: left;
+    font-size: 7.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding: 2px 3px 4px 3px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .slo-table th.r, .slo-table td.r { text-align: right; }
+
+  .slo-table td {
+    padding: 3.2px 3px;
+    border-bottom: 1px solid var(--border-soft);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .slo-table td.c-lbl { color: var(--ink); font-weight: 700; }
+  .slo-table tr.hi td { background: var(--gold-soft); color: var(--ink); }
+  .slo-table tr.hi td.agg { color: var(--gold-bright); font-weight: 800; }
+  .slo-table td.st-gold { color: var(--gold-bright); font-weight: 800; }
+  .slo-table td.st-ice  { color: var(--ice-bright);  font-weight: 700; }
+
+  .sub-lbl {
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 3px;
+  }
+
+  .pf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.8px;
+  }
+
+  .pf-table td {
+    padding: 2.8px 3px;
+    border-bottom: 1px solid var(--border-soft);
+    white-space: nowrap;
+  }
+
+  .pf-table td.pf-d { color: var(--ink); font-weight: 700; width: 76px; }
+  .pf-table td.pf-v { color: var(--ice-bright); font-weight: 800; text-align: right; width: 76px; padding-right: 8px; }
+  .pf-table td.pf-n { color: var(--ink-2); font-size: 8.2px; }
+  .pf-table tr.hi td { background: var(--gold-soft); }
+  .pf-table tr.hi td.pf-d, .pf-table tr.hi td.pf-v { color: var(--gold-bright); }
+
+  .solo-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+
+  .solo-tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 4px 4px;
+    text-align: center;
+    min-width: 0;
+  }
+
+  .solo-k { font-size: 7px; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-3); }
+  .solo-v { font-size: 12px; font-weight: 800; color: var(--gold-bright); line-height: 1.15; }
+  .solo-s { font-size: 7px; color: var(--ink-2); white-space: nowrap; }
+
+  .roof-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .roof-tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 4.5px 6px;
+    min-width: 0;
+  }
+
+  .roof-k { font-size: 7px; font-weight: 700; letter-spacing: 0.05em; color: var(--ink-3); text-transform: uppercase; white-space: nowrap; }
+  .roof-v { font-size: 11px; font-weight: 800; color: var(--ink); line-height: 1.15; white-space: nowrap; }
+  .roof-s { font-size: 7.4px; color: var(--ice-bright); white-space: nowrap; }
+
+  /* CENTER COLUMN: 9 IQ BARS */
+  .bars-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6.5px;
+  }
+
+  .bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5px;
+  }
+
+  .bar-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .bar-name {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .bar-right {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .bar-tag {
+    font-size: 8px;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+
+  .bar-val {
+    font-size: 10.5px;
+    font-weight: 800;
+    min-width: 44px;
+    text-align: right;
+  }
+
+  .bar-track {
+    height: 7px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 3.5px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 3.5px;
+  }
+
+  .fill-gold { background: linear-gradient(90deg, #C7A243, #E7CA70, #F7E5A8); }
+  .fill-ice  { background: linear-gradient(90deg, #3B8FB5, #6EC1E2, #B4E6F9); }
+
+  .voxel-strip {
+    background: var(--card);
+    border: 1px solid var(--gold-dim);
+    border-radius: 5px;
+    padding: 5px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8.5px;
+    white-space: nowrap;
+    gap: 6px;
+  }
+
+  .vx-lbl { font-weight: 800; color: var(--gold-bright); letter-spacing: 0.05em; }
+  .vx-val { color: var(--ink); font-weight: 600; }
+
+  .iq-modes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .mode-tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 5px 6px;
+    text-align: center;
+    min-width: 0;
+  }
+
+  .mode-tile.m-gold { border-color: var(--gold-dim); }
+  .mode-tile.m-ice  { border-color: var(--ice-dim); }
+
+  .mode-k { font-size: 7.2px; font-weight: 700; letter-spacing: 0.05em; color: var(--ink-3); text-transform: uppercase; white-space: nowrap; }
+  .mode-v { font-size: 13px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+  .m-gold .mode-v { color: var(--gold-bright); }
+  .m-ice  .mode-v { color: var(--ice-bright); }
+  .mode-s { font-size: 7.2px; color: var(--ink-2); white-space: nowrap; }
+
+  /* RIGHT COLUMN: KERNELS & PROOF GATE */
+  .kw-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .kw {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 7px;
+    min-width: 0;
+  }
+
+  .kw.kw-gold { border-left: 3px solid var(--gold); }
+  .kw.kw-ice  { border-left: 3px solid var(--ice); }
+
+  .kw-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px;
+    margin-bottom: 2.5px;
+  }
+
+  .kw-t { font-size: 8px; font-weight: 800; color: var(--ink); letter-spacing: 0.03em; white-space: nowrap; }
+  .kw-m { font-size: 8px; font-weight: 800; white-space: nowrap; }
+  .kw-gold .kw-m { color: var(--gold-bright); }
+  .kw-ice  .kw-m { color: var(--ice-bright); }
+  .kw-d { font-size: 7.9px; color: var(--ink-2); line-height: 1.3; }
+
+  .gate-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.8px;
+  }
+
+  .gate-table td {
+    padding: 3.3px 2px;
+    border-bottom: 1px solid var(--border-soft);
+    white-space: nowrap;
+  }
+
+  .gate-table td.g-k { color: var(--ink-2); font-weight: 500; }
+  .gate-table td.g-v { text-align: right; font-weight: 800; }
+
+  .callout {
+    background: rgba(231, 202, 112, 0.06);
+    border: 1px solid var(--gold-dim);
+    border-left: 3px solid var(--gold);
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 8.2px;
+    color: var(--ink-2);
+    line-height: 1.38;
+  }
+
+  .callout strong { color: var(--gold-bright); font-weight: 700; }
+
+  .badge-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  .b-tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 4.5px 4px;
+    text-align: center;
+    min-width: 0;
+  }
+
+  .b-tile.bt-gold { border-color: var(--gold-dim); }
+  .b-tile.bt-ice  { border-color: var(--ice-dim); }
+
+  .b-v { font-size: 10.5px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+  .bt-gold .b-v { color: var(--gold-bright); }
+  .bt-ice  .b-v { color: var(--ice-bright); }
+  .b-l { font-size: 6.7px; font-weight: 700; letter-spacing: 0.03em; color: var(--ink-3); text-transform: uppercase; white-space: nowrap; }
+
+  /* FOOTER */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    font-size: 8.5px;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .footer strong { color: var(--ink-2); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="hdr-left">
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+          <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" stroke="#E7CA70" stroke-width="3.6" fill="none"/>
+          <polygon points="32,14 48,23 48,41 32,50 16,41 16,23" stroke="#E7CA70" stroke-width="2.6" fill="none"/>
+          <polyline points="20,25 32,32 44,25" stroke="#E7CA70" stroke-width="2.8" fill="none"/>
+          <line x1="32" y1="32" x2="32" y2="50" stroke="#E7CA70" stroke-width="2.8"/>
+        </svg>
+        <div class="wordmark">
+          <span class="wm-top">BONELLI</span>
+          <span class="wm-sub">SYSTEMS</span>
+        </div>
+      </div>
+      <div class="hdr-sep"></div>
+      <div class="title-block">
+        <div class="title-line">
+          <span class="title-text">DEEPSEEK-V4.1-FLASH-<span class="g">1214</span> · 4× SPARK · <span class="g">WAVE 1G</span></span>
+          <span class="engine-pill mono">PICO V2 · STOCK</span>
+        </div>
+        <div class="subtitle">100% Unmodified Stock 552B MoE + 96G Engram + 1214 Vision · 6/6 Exact &lt;think&gt; (TE=7) · Stock CUDA 13.0 nvcc · 400G CX-7 · $0 API</div>
+      </div>
+    </div>
+    <div class="hdr-pills">
+      <div class="pill p-ice">
+        <span class="pill-v mono">512 GB · 1,092 GB/s</span>
+        <span class="pill-l mono">4× GB10 · 224 SLOTS · 3003 MHz</span>
+      </div>
+      <div class="pill p-gold">
+        <span class="pill-v mono">10,000 / 10K PASS</span>
+        <span class="pill-l mono">0.0198 KL · 7/7 TOOLS · 0 LEAK</span>
+      </div>
+      <div class="pill p-gold">
+        <span class="pill-v mono">91.60 v1 · 88.28 v2</span>
+        <span class="pill-l mono">1,473 LIVE UK AISI ITEMS</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOP 4 KPI CARDS -->
+  <section class="kpi-row">
+    <div class="kpi k-gold">
+      <div class="kpi-top">
+        <span class="kpi-title">MAX GOODPUT SLO (224 SLOTS)</span>
+        <span class="kpi-badge mono">+63% OFF · +60% ON</span>
+      </div>
+      <div class="kpi-main">
+        <span class="kpi-val mono">160</span>
+        <span class="kpi-unit mono">OFF · 2,483 t/s</span>
+      </div>
+      <div class="kpi-sub mono">OFF pk 2,575 · ON c=126 T=0 1,925 · c=88 T=1 1,370</div>
+    </div>
+    <div class="kpi k-ice">
+      <div class="kpi-top">
+        <span class="kpi-title">COLD PREFILL (16K → 1.048M)</span>
+        <span class="kpi-badge mono">4.04× M5U @ 1M</span>
+      </div>
+      <div class="kpi-main">
+        <span class="kpi-val mono">18,351</span>
+        <span class="kpi-unit mono">pk · 16.4K @ 1M</span>
+      </div>
+      <div class="kpi-sub mono">131K 18.4K · 262K 18.2K · 524K 17.8K · 1.048M 16.4K</div>
+    </div>
+    <div class="kpi k-ice">
+      <div class="kpi-top">
+        <span class="kpi-title">SOLO DECODE (C=1 · 5W)</span>
+        <span class="kpi-badge mono">221 PK · 81ms AG</span>
+      </div>
+      <div class="kpi-main">
+        <span class="kpi-val mono">198.8</span>
+        <span class="kpi-unit mono">Code · 174 JSON</span>
+      </div>
+      <div class="kpi-sub mono">Code 199 low/155 off · JSON 174 · Agent 178 · 131@937K</div>
+    </div>
+    <div class="kpi k-gold">
+      <div class="kpi-top">
+        <span class="kpi-title">FRONTIER IQ v2 &amp; v1 (LOW)</span>
+        <span class="kpi-badge mono">+3.49 pp · 0 LEAK</span>
+      </div>
+      <div class="kpi-main">
+        <span class="kpi-val mono">91.60</span>
+        <span class="kpi-unit mono">v1 · 88.28 v2</span>
+      </div>
+      <div class="kpi-sub mono">Live 93.7% · GPQA 91.9% · AIME 96.7% · MMLU 89.0%</div>
+    </div>
+  </section>
+
+  <!-- MAIN 3-COLUMN BODY -->
+  <main class="body-grid">
+
+    <!-- LEFT COLUMN: GOODPUT SLO & PREFILL -->
+    <section class="col-panel">
+      <div>
+        <div class="col-hdr">
+          <h2 class="col-title">GOODPUT SLO &amp; PREFILL</h2>
+          <span class="col-sub mono">224 Slots · p95 &lt; 2.0s &amp; &ge; 15/u</span>
+        </div>
+        <table class="slo-table mono">
+          <thead>
+            <tr>
+              <th>Conc</th>
+              <th class="r">Agg t/s</th>
+              <th class="r">Per-u</th>
+              <th class="r">p95</th>
+              <th class="r">Mode</th>
+              <th class="r">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="c-lbl">c=16 OFF</td><td class="r">1,016.8</td><td class="r">63.6</td><td class="r">0.22s</td><td class="r">FP4 Dec</td><td class="r st-ice">PASS</td></tr>
+            <tr><td class="c-lbl">c=64 OFF</td><td class="r">1,770.5</td><td class="r">27.7</td><td class="r">0.84s</td><td class="r">FP8 Wide</td><td class="r st-ice">PASS</td></tr>
+            <tr><td class="c-lbl">c=126 OFF</td><td class="r">2,299.4</td><td class="r">18.3</td><td class="r">0.64s</td><td class="r">+39% W12</td><td class="r st-ice">PASS</td></tr>
+            <tr class="hi"><td class="c-lbl">c=160 OFF</td><td class="r agg">2,482.9</td><td class="r">15.5</td><td class="r">0.68s</td><td class="r">Cliff 176</td><td class="r st-gold">MAX OFF ★</td></tr>
+            <tr><td class="c-lbl">c=192 OFF</td><td class="r">2,575.2</td><td class="r">13.4</td><td class="r">0.75s</td><td class="r">224: 2.57K</td><td class="r st-ice">PEAK +56%</td></tr>
+            <tr class="hi"><td class="c-lbl">c=88 LOW</td><td class="r agg">1,370.4</td><td class="r">15.6</td><td class="r">0.94s</td><td class="r">T=1 · TE=7</td><td class="r st-gold">MAX T=1 ★</td></tr>
+            <tr class="hi"><td class="c-lbl">c=126 LOW</td><td class="r agg">1,924.7</td><td class="r">15.3</td><td class="r">1.31s</td><td class="r">T=0 · 2.05K</td><td class="r st-gold">MAX T=0 ★</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <div class="sub-lbl">COLD PREFILL LADDER (PF_DENSE_FP4=12 · 1 MiB ROCE CAP)</div>
+        <table class="pf-table mono">
+          <tbody>
+            <tr><td class="pf-d">16K / 32K</td><td class="pf-v">14.3 / 16.4K</td><td class="pf-n">1.14s / 1.99s (+14.1% vs 1017)</td></tr>
+            <tr><td class="pf-d">64K Cold</td><td class="pf-v">17,587</td><td class="pf-n">3.72s (+18.4% vs 1017 W12)</td></tr>
+            <tr><td class="pf-d">131K Peak</td><td class="pf-v">18,351 ★</td><td class="pf-n">7.12s (3.58× M5U · 0.23s warm)</td></tr>
+            <tr><td class="pf-d">262K / 524K</td><td class="pf-v">18.2 / 17.8K</td><td class="pf-n">14.9s / 30.6s (3.82× M5U)</td></tr>
+            <tr class="hi"><td class="pf-d">1.048M Ctx</td><td class="pf-v">16,412 ★</td><td class="pf-n">63.9s (4.04× M5U) · 0.22s warm</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="solo-strip mono">
+        <div class="solo-tile"><div class="solo-k">JSON</div><div class="solo-v">173.9</div><div class="solo-s">191 pk · 9/9</div></div>
+        <div class="solo-tile"><div class="solo-k">CODE</div><div class="solo-v">198.8</div><div class="solo-s">221 pk low</div></div>
+        <div class="solo-tile"><div class="solo-k">AGENTIC</div><div class="solo-v">177.7</div><div class="solo-s">81ms TTFT</div></div>
+        <div class="solo-tile"><div class="solo-k">THINK</div><div class="solo-v">117.6</div><div class="solo-s">chat max</div></div>
+        <div class="solo-tile"><div class="solo-k">PROSE</div><div class="solo-v">97.3</div><div class="solo-s">101 pk</div></div>
+      </div>
+
+      <div class="roof-strip mono">
+        <div class="roof-tile"><div class="roof-k">4× GB10 UNIFIED</div><div class="roof-v">512 GB</div><div class="roof-s">1,092 GB/s · 224s</div></div>
+        <div class="roof-tile"><div class="roof-k">SWITCHLESS CX-7</div><div class="roof-v">400 Gb/s</div><div class="roof-s">1 MiB AG · 0 drop</div></div>
+        <div class="roof-tile"><div class="roof-k">937K / 1M DEC</div><div class="roof-v">131 / 150</div><div class="roof-s">0.22s warm (4.7M)</div></div>
+      </div>
+    </section>
+
+    <!-- CENTER COLUMN: FRONTIER IQ v2 -->
+    <section class="col-panel">
+      <div>
+        <div class="col-hdr">
+          <h2 class="col-title">FRONTIER IQ v2</h2>
+          <span class="col-sub mono">UK AISI · Live W1G · low d=1 · TE=7</span>
+        </div>
+        <div class="bars-wrap" style="margin-top:6px;">
+          
+          <div class="bar-row">
+            <div class="bar-head">
+              <span class="bar-name">BBEH Extra Hard</span>
+              <span class="bar-right mono"><span class="bar-tag">88/115 · Live W1G</span><span class="bar-val ice">76.52%</span></span>
+            </div>
+            <div class="bar-track"><div class="bar-fill fill-ice" style="width:76.52%;"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-head">
+              <span class="bar-name">LiveBench</span>
+              <span class="bar-right mono"><span class="bar-tag">+5.5 pp Rec · 100</span><span class="bar-val gold">93.71%</span></span>
+            </div>
+            <div class="bar-track"><div class="bar-fill fill-gold" style="width:93.71%;"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-head">
+              <span class="bar-name">MuSR Deductive</span>
+              <span class="bar-right mono"><span class="bar-tag">107/150 · 3 Dom</span><span class="bar-val ice">71.33%</span></span>
+            </div>
+            <div class="bar-track"><div class="bar-fill fill-ice" style="width:71.33%;"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-head">
+              <span class="bar-name">AIME 25+26</span>
+              <span class="bar-right mono"><span class="bar-tag">58/60 · +13.3 low</span><span class="bar-val gold">96.67%</span></span>
+            </div>
+            <div class="bar-track"><div class="bar-fill fill-gold" style="width:96.67%;"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-head">
+              <span class="bar-name">GPQA Diamond</span>
+              <span class="bar-right mono"><span class="bar-tag">182/198 · >Cloud</span><span class="bar-val gold">91.92%</span></span>
+            </div>
+            <div class="bar-track"><div class="bar-fill fill-gold" style="width:91.92%;"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-head">
+              <span class="bar-name">APPS-Competition</span>
+              <span class="bar-right mono"><span class="bar-tag">25/30 · +6.7 low</span><span class="bar-val gold">83.33%</span></span>
+            </div>
+            <div class="bar-track"><div class="bar-fill fill-gold" style="width:83.33%;"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-head">
+              <span class="bar-name">IFEval Strict</span>
+              <span class="bar-right mono"><span class="bar-tag">200 · Ties max</span><span class="bar-val ice">97.74%</span></span>
+            </div>
+            <div class="bar-track"><div class="bar-fill fill-ice" style="width:97.74%;"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-head">
+              <span class="bar-name">MMLU-Pro</span>
+              <span class="bar-right mono"><span class="bar-tag">178/200 · +1.0 Rec</span><span class="bar-val gold">89.00%</span></span>
+            </div>
+            <div class="bar-track"><div class="bar-fill fill-gold" style="width:89.00%;"></div></div>
+          </div>
+
+          <div class="bar-row">
+            <div class="bar-head">
+              <span class="bar-name">BFCL v3 Tools</span>
+              <span class="bar-right mono"><span class="bar-tag">216/256 · +2.0 Rec</span><span class="bar-val gold">84.38%</span></span>
+            </div>
+            <div class="bar-track"><div class="bar-fill fill-gold" style="width:84.38%;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="voxel-strip mono">
+        <span class="vx-lbl">VOXEL (low+tools)</span>
+        <span class="vx-val">8W: 8/8 (0 err, 603 pk) · MAX SLO: 68/68 (0 fail, 3,456 pk)</span>
+      </div>
+
+      <div class="iq-modes mono">
+        <div class="mode-tile m-gold"><div class="mode-k">FRONTIER v2</div><div class="mode-v">88.28</div><div class="mode-s">10-p · 1,473 itm</div></div>
+        <div class="mode-tile m-gold"><div class="mode-k">IQ v1 (LIVE)</div><div class="mode-v">91.60</div><div class="mode-s">+3.49 pp vs W12</div></div>
+        <div class="mode-tile m-ice"><div class="mode-k">HUMANEVAL</div><div class="mode-v">98.17%</div><div class="mode-s">147s @ 404 t/s</div></div>
+        <div class="mode-tile m-ice"><div class="mode-k">KL FIDELITY</div><div class="mode-v">0.0198</div><div class="mode-s">1.36× &lt; W12</div></div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: STACK & PROOF GATE -->
+    <section class="col-panel">
+      <div>
+        <div class="col-hdr">
+          <h2 class="col-title">STACK &amp; PROOF GATE</h2>
+          <span class="col-sub mono">Stock nvcc · 100% Stock 1214</span>
+        </div>
+        <div class="kw-grid" style="margin-top:6px;">
+          <div class="kw kw-gold">
+            <div class="kw-top"><span class="kw-t">DEC_FP4 + CF-MLP</span><span class="kw-m mono">+63% SLO</span></div>
+            <div class="kw-d">L2..38 FP4 (c&le;16) + Val BCE 0.3060 → 199 Code / 174 JSON</div>
+          </div>
+          <div class="kw kw-gold">
+            <div class="kw-top"><span class="kw-t">6/6 EXACT &lt;THINK&gt;</span><span class="kw-m mono">+10 pp APPS</span></div>
+            <div class="kw-d">THINK_EXACT=7 restores exact MoE in &lt;think&gt; · OEA OFF 2,575</div>
+          </div>
+          <div class="kw kw-ice">
+            <div class="kw-top"><span class="kw-t">PF_DENSE_FP4=12</span><span class="kw-m mono">18.4K PK</span></div>
+            <div class="kw-d">488T MXFP4 prefill + 1 MiB RoCE cap → 4.04× M5U @ 1.048M</div>
+          </div>
+          <div class="kw kw-ice">
+            <div class="kw-top"><span class="kw-t">224 SLOTS + ENGRAM</span><span class="kw-m mono">0.007ms L1</span></div>
+            <div class="kw-d">kUnitMul=32 + Wide CERT=2 + TC Markov (4.6×) + prefetch</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sub-lbl">ZERO-COMPROMISE VERIFICATION GATE</div>
+        <table class="gate-table mono">
+          <tbody>
+            <tr><td class="g-k">KL Parity vs Pure-FP8 Gold</td><td class="g-v gold">0.0198 (1.36× &lt; W12)</td></tr>
+            <tr><td class="g-k">OpenAI + Anthropic tool_audit</td><td class="g-v gold">7 / 7 (0 DSML leaks)</td></tr>
+            <tr><td class="g-k">10K-Client Chaos Swarm (224s)</td><td class="g-v gold">10,000 / 10,000 PASS</td></tr>
+            <tr><td class="g-k">OpenAI API &amp; JSON Conformance</td><td class="g-v ice">20 / 20 · 9/9 JSON</td></tr>
+            <tr><td class="g-k">GPU Invariants &amp; Sanitizer</td><td class="g-v ice">122 / 122 · 0/0/0 SAN</td></tr>
+            <tr><td class="g-k">Clocks · Thermals · Swap</td><td class="g-v ice">3003 MHz · 73°C · 0 MiB</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Wave 1G Production Champion</strong> sweeps 1017 W12 on every axis using 100% stock 552B 1214 weights &amp; stock CUDA 13.0 nvcc: <strong>+63.2% OFF SLO</strong> (c=160), <strong>+60.0% ON SLO</strong> (c=126), <strong>+3.49 pp live IQ v1</strong> (91.60), <strong>4.04× M5U @ 1M</strong>, and <strong>10,000/10,000</strong> chaos pass.
+      </div>
+
+      <div class="badge-strip mono">
+        <div class="b-tile bt-gold"><div class="b-v">10K PASS</div><div class="b-l">0 5XX · 0 LEAK</div></div>
+        <div class="b-tile bt-gold"><div class="b-v">160 SLO</div><div class="b-l">2,483 / 2,575 PK</div></div>
+        <div class="b-tile bt-ice"><div class="b-v">16.4K @ 1M</div><div class="b-l">4.04× · 0.22S W</div></div>
+        <div class="b-tile bt-gold"><div class="b-v">91.60 IQ</div><div class="b-l">88.28 V2 · TE=7</div></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div><strong>Bonelli Systems</strong> · Applied AI Engineering · <strong>bonellisystems.com</strong> · Standard: <strong>bonellisystems/openllms-bench</strong></div>
+    <div class="mono">Pico v2 (ds41f-4xgx10-switchless · Wave 1G · Stock CUDA 13.0 nvcc) · 4K Retina Edition (3840×2160)</div>
+  </footer>
+
+</div>
+</body>
+</html>

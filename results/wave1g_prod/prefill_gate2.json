@@ -1,0 +1,68 @@
+{
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "cold": [
+    {
+      "prompt_tokens": 16962,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 1.3929,
+      "prefill_tok_s": 12177.7,
+      "wall_s": 1.4366,
+      "target_depth": 16384
+    },
+    {
+      "prompt_tokens": 33955,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 2.2094,
+      "prefill_tok_s": 15368.7,
+      "wall_s": 2.2538,
+      "target_depth": 32768
+    },
+    {
+      "prompt_tokens": 67916,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 3.9293,
+      "prefill_tok_s": 17284.6,
+      "wall_s": 3.9814,
+      "target_depth": 65536
+    },
+    {
+      "prompt_tokens": 136003,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 7.4965,
+      "prefill_tok_s": 18142.1,
+      "wall_s": 7.5604,
+      "target_depth": 131072
+    },
+    {
+      "prompt_tokens": 271997,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 14.9764,
+      "prefill_tok_s": 18161.7,
+      "wall_s": 15.0659,
+      "target_depth": 262144
+    },
+    {
+      "prompt_tokens": 543936,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 31.816,
+      "prefill_tok_s": 17096.3,
+      "wall_s": 31.9644,
+      "target_depth": 524288
+    }
+  ],
+  "warm": {
+    "prompt_tokens": 136005,
+    "cached_tokens": 135168,
+    "completion_tokens": 2,
+    "ttft_s": 0.2229,
+    "prefill_tok_s": 610051.6,
+    "wall_s": 0.3057,
+    "target_depth": 131072
+  }
+}

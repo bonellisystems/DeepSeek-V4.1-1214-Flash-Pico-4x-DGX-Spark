@@ -1,0 +1,26 @@
+{
+  "off_cold": {
+    "prompt_tokens": 1024316,
+    "cached": 0,
+    "comp_tokens": 128,
+    "ttft_s": 66.3069,
+    "prefill_tps": 15448.1,
+    "decode_tps": 90.03
+  },
+  "off_warm": {
+    "prompt_tokens": 1024316,
+    "cached": 1024000,
+    "comp_tokens": 128,
+    "ttft_s": 0.218,
+    "prefill_tps": 4699419.6,
+    "decode_tps": 98.38
+  },
+  "low_cold": {
+    "prompt_tokens": 1019123,
+    "cached": 28,
+    "comp_tokens": 128,
+    "ttft_s": 66.1354,
+    "prefill_tps": 15409.6,
+    "decode_tps": 96.88
+  }
+}
