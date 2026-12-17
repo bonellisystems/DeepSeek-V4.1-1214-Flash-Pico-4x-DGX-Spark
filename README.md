@@ -60,7 +60,7 @@
 | **BBEH Extra Hard** (`230` full Tier-2) | **`73.04%`** (`230` full items, `5` empty @ `8192`) | — | `76.52%` (`115` fast-sub) | *Not run* | Full 230-item zero-saturation Tier-2 (`0` leaks) |
 | **Static SASS & Sanitizer Proof** | **`0 LOCAL` (`622/622`) · `0` Hot `STACK` (`221/221`) · `0 / 2,545` Odd-`UR` · `0` TMA Hazards · `0/0/0` `compute-sanitizer`** | — | `13` hot `STACK` (`1,392 B`) | *Not audited* | **100% stock CUDA 13.0 `nvcc` (`CUBIT_OPT_ENABLE=0`), `148/148` GPU inv + `61.3M` `spec_batch`!** |
 | **10,000-Client Chaos & Strict Gates** | **`10,000 / 10,000 PASS`** (`7,638` 200 · `1,208` 4xx · `1,154` abort · `0` 5xx/timeouts/viol/leaks/restarts · **`max ITL 27.48s = 10.6× lower!`**) | — | `10,000/10,000` (`max ITL 291.6s`) | *Not run* | **`KL = 0.0165` (`-16.5% < W1G`) · `9/9` `budget_tokens` · `7/7` `tool_audit` · `20/20` API · `0/323` DSML diffs!** |
-| **Voxel Race (`8W` & `68W` `low`+Tools)** | **`8/8` (`0` err, `603` pk)** & **`68/68` MAX SLO (`0` fail, `3,456` pk, `1.38M` tok)** · **`144/144` OFF (`2,758` pk)** | *(verified on W1F/W1G)* | *(same)* | *Not run* | Multi-turn `read`/`write`/`edit`/`list` tool calling, `budget_tokens=2048`, `45s` hold |
+| **Voxel Race (`8W` & `88W` `low`+Tools)** | **`8/8` (`6m 26s` = `2.05×` faster!, `744` pk, `377` avg, `145.7K` tok)** & **`88/88` MAX SLO (`24m 05s`, `0` fail, `2,640` pk, `1,173` avg, `1.70M` tok!)** | *(live Wave 2!)* | `8/8` (`13m11`) & `68/68` (`33m40`) | *Not run* | **Builds `+20` MORE worlds in `9m 35s` LESS time vs W1F (`1.82×` M5U `88W` avg!)** |
 
 ---
 
@@ -201,6 +201,6 @@ bash ~/ds1214-recipe/scripts/stop-1214.sh
   - Production (`DEC_FP4=15` + `GCOUPLE=0.8`, Val BCE `0.3060`): [`cfmlp_1214_w1g.bin`](cfmlp_1214_w1g.bin) (`sha256: a92228eb15b9ea58cdae597ff42b229399bed8bce6191cfc2ba4c00aa096defa`)
   - Pure-FP8 (`DEC_FP4=0` + `GCOUPLE=0.7`): [`cfmlp_1214.bin`](cfmlp_1214.bin) (`sha256: eb64813c9ed1c4e841e7f80a46b2a35035f1f55fb8ace5688d3365dbe7f50888`)
 - **Base Patches (apply onto `fa535b1` in order):** [`patches/wave1-ds1214-pico.patch`](patches/wave1-ds1214-pico.patch) · [`patches/wave1e-ds1214-megacook.patch`](patches/wave1e-ds1214-megacook.patch) · [`patches/wave1f-ds1214-ratchet.patch`](patches/wave1f-ds1214-ratchet.patch) · [`patches/wave1g-dsfront-budget.patch`](patches/wave1g-dsfront-budget.patch) · [`patches/wave2-ds1214-ratchet.patch`](patches/wave2-ds1214-ratchet.patch)
-- **Voxel Contact Sheets (`8W` & `68W` MAX SLO `thinking=low` + Tools ON):**
-  - ![8-World Voxel Race Contact Sheet (low + tools, 8/8 0-err) — DeepSeek-V4.1-Flash-1214](assets/voxel-8w-ds1214-w1f-low-tools-contact-sheet.png)
-  - ![68-World MAX SLO Mega Voxel Contact Sheet (low + tools, 68/68, 3,456 pk) — DeepSeek-V4.1-Flash-1214](assets/voxel-68w-ds1214-w1f-low-tools-contact-sheet.png)
+- **Wave 2 Voxel Contact Sheets (`8W` & `88W` MAX SLO `thinking=low` + Tools ON):**
+  - ![8-World Wave 2 Voxel Race Contact Sheet (low + tools, 8/8 in 6m26s, 744 pk) — DeepSeek-V4.1-Flash-1214](assets/voxel-8w-ds1214-w2-low-tools-contact-sheet.png)
+  - ![88-World Wave 2 MAX SLO Mega Voxel Contact Sheet (low + tools, 88/88 in 24m05s, 2,640 pk, 1.70M tok) — DeepSeek-V4.1-Flash-1214](assets/voxel-88w-ds1214-w2-low-tools-contact-sheet.png)

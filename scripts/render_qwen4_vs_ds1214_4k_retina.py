@@ -944,8 +944,8 @@ HTML = """<!DOCTYPE html>
         <div class="gate-list mono">
           <div class="gate-row"><span class="gate-k">Model Scale / Topology</span><span class="gate-v"><span class="i">35B DP=4</span><span class="s">vs</span><span class="g">552B Ring</span></span></div>
           <div class="gate-row"><span class="gate-k">Engine &amp; Weight Format</span><span class="gate-v"><span class="i">Basalt FP4</span><span class="s">vs</span><span class="g">Pico FP8/4</span></span></div>
-          <div class="gate-row"><span class="gate-k">Voxel Race 8w (Wall · Pk)</span><span class="gate-v"><span class="i">2m28 · 1.6K</span><span class="s">vs</span><span class="g">13m11 · 603</span></span></div>
-          <div class="gate-row"><span class="gate-k">Voxel MAX SLO Worlds</span><span class="gate-v"><span class="i">424w · 7.5K</span><span class="s">vs</span><span class="g">68w · 3.5K</span></span></div>
+          <div class="gate-row"><span class="gate-k">Voxel Race 8w (Wall · Pk)</span><span class="gate-v"><span class="i">2m28 · 1.6K</span><span class="s">vs</span><span class="g">6m26 · 744</span></span></div>
+          <div class="gate-row"><span class="gate-k">Voxel MAX SLO Worlds</span><span class="gate-v"><span class="i">424w · 7.5K</span><span class="s">vs</span><span class="g">88w · 2.6K</span></span></div>
           <div class="gate-row"><span class="gate-k">Zero-Loss Parity Proof</span><span class="gate-v"><span class="i">104/104 CU</span><span class="s">·</span><span class="g">.0165 KL</span></span></div>
           <div class="gate-row"><span class="gate-k">10K Chaos &amp; tool_audit</span><span class="gate-v"><span class="i">10K · 7/7</span><span class="s">·</span><span class="g">10K · 7/7</span></span></div>
         </div>
@@ -959,7 +959,7 @@ HTML = """<!DOCTYPE html>
           <div class="bbadge ice"><div class="bb-v">2.5× SLO</div><div class="bb-l">424 vs 160 str</div></div>
           <div class="bbadge"><div class="bb-v">6.1× 1M</div><div class="bb-l">17.1K vs 2.8K</div></div>
           <div class="bbadge"><div class="bb-v">+4.32 IQ</div><div class="bb-l">90.30 vs 85.98</div></div>
-          <div class="bbadge ice"><div class="bb-v">6.2× VR</div><div class="bb-l">424w vs 68w</div></div>
+          <div class="bbadge ice"><div class="bb-v">4.8× VR</div><div class="bb-l">424w vs 88w</div></div>
         </div>
       </div>
     </section>
