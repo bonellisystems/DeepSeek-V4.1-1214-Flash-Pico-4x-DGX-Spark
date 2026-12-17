@@ -689,7 +689,7 @@ HTML = """<!DOCTYPE html>
       </div>
       <div class="hpill gold">
         <div class="hpill-v">DS-V4.1 · 552B</div>
-        <div class="hpill-l">W1G RING · IQ &amp; 1M KING</div>
+        <div class="hpill-l">W2 RING · IQ &amp; 1M KING</div>
       </div>
       <div class="hpill">
         <div class="hpill-v">0.00M SWAP</div>
@@ -703,18 +703,18 @@ HTML = """<!DOCTYPE html>
     <div class="kpi ice">
       <div class="kpi-top">
         <span class="kpi-title">MAX GOODPUT SLO</span>
-        <span class="badge mono">QWEN4 2.65× / 2.56×</span>
+        <span class="badge mono">QWEN4 2.65× / 2.53×</span>
       </div>
       <div class="kpi-val mono"><span class="v-ice">424</span><span class="v-vs">vs</span><span class="v-gold">160</span><span class="kpi-unit">streams</span></div>
-      <div class="kpi-sub">6,368 vs 2,483 t/s (2.56×) · Peak 6,368 vs 2,575 (2.47×)</div>
+      <div class="kpi-sub">6,368 vs 2,522 t/s (2.53×) · Peak 6,368 vs 2,575 (2.47×)</div>
     </div>
     <div class="kpi ice">
       <div class="kpi-top">
         <span class="kpi-title">COLD PREFILL (PEAK → 1M)</span>
-        <span class="badge mono">Q4 2.3× · DS 5.8× 1M</span>
+        <span class="badge mono">Q4 2.3× · DS 6.1× 1M</span>
       </div>
-      <div class="kpi-val mono"><span class="v-ice">42.1K</span><span class="v-vs">vs</span><span class="v-gold">18.4K</span><span class="kpi-unit">t/s</span></div>
-      <div class="kpi-sub">4× 64K 37.9K vs 17.6K · 1M: DS 16.4K vs Q4 2.82K (5.8×!)</div>
+      <div class="kpi-val mono"><span class="v-ice">42.1K</span><span class="v-vs">vs</span><span class="v-gold">18.7K</span><span class="kpi-unit">t/s</span></div>
+      <div class="kpi-sub">4× 64K 37.9K vs 17.9K · 1M: DS 17.1K vs Q4 2.82K (6.1×!)</div>
     </div>
     <div class="kpi ice">
       <div class="kpi-top">
@@ -722,15 +722,15 @@ HTML = """<!DOCTYPE html>
         <span class="badge mono">Q4 1.3× · 370 SAM</span>
       </div>
       <div class="kpi-val mono"><span class="v-ice">200</span><span class="v-vs">vs</span><span class="v-gold">155</span><span class="kpi-unit">tok/s</span></div>
-      <div class="kpi-sub">Q4 370 SAM / 309 str · DS 199 low / 131 @ 937K</div>
+      <div class="kpi-sub">Q4 370 SAM / 309 str · DS 197 Agent / 180 Code low</div>
     </div>
     <div class="kpi">
       <div class="kpi-top">
         <span class="kpi-title">OPENLLMS IQ v1 (PURE d=1)</span>
-        <span class="badge mono">DS4.1 +5.62 PTS</span>
+        <span class="badge mono">DS4.1 +4.32 PTS</span>
       </div>
-      <div class="kpi-val mono"><span class="v-gold">91.60</span><span class="v-vs">vs</span><span class="v-ice">85.98</span><span class="kpi-unit">IQ</span></div>
-      <div class="kpi-sub">DS4.1 88.28 Frontier v2 · beats Q4 -best4 88.40 (+3.2)</div>
+      <div class="kpi-val mono"><span class="v-gold">90.30</span><span class="v-vs">vs</span><span class="v-ice">85.98</span><span class="kpi-unit">IQ</span></div>
+      <div class="kpi-sub">DS4.1 86.88 Full T2 v2 · beats Q4 -best4 88.40 (+1.9)</div>
     </div>
   </section>
 
@@ -755,11 +755,11 @@ HTML = """<!DOCTYPE html>
             </tr>
           </thead>
           <tbody>
-            <tr><td>c=1 Conc (wall)</td><td class="ci">192.0</td><td class="cg">164.8</td><td class="rat">1.17×</td></tr>
-            <tr><td>c=32 Aggregate</td><td class="ci">2,517.0</td><td class="cg">1,198.7</td><td class="rat">2.10×</td></tr>
-            <tr><td>c=128 / c=126</td><td class="ci">4,610.1</td><td class="cg">2,299.4</td><td class="rat">2.00×</td></tr>
-            <tr><td>c=256 / c=192</td><td class="ci">5,731.3</td><td class="cg">2,575.2</td><td class="rat">2.23×</td></tr>
-            <tr class="row-hi"><td>MAX Goodput SLO ★</td><td class="ci">424 · 6,368</td><td class="cg">160 · 2,483</td><td class="rat">2.56×</td></tr>
+            <tr><td>c=1 Conc (wall)</td><td class="ci">192.0</td><td class="cg">158.1</td><td class="rat">1.21×</td></tr>
+            <tr><td>c=32 Aggregate</td><td class="ci">2,517.0</td><td class="cg">1,457.1</td><td class="rat">1.73×</td></tr>
+            <tr><td>c=128 / c=126</td><td class="ci">4,610.1</td><td class="cg">2,281.5</td><td class="rat">2.02×</td></tr>
+            <tr><td>c=256 / c=192</td><td class="ci">5,731.3</td><td class="cg">2,575.4</td><td class="rat">2.23×</td></tr>
+            <tr class="row-hi"><td>MAX Goodput SLO ★</td><td class="ci">424 · 6,368</td><td class="cg">160 · 2,522</td><td class="rat">2.53×</td></tr>
             <tr><td>Peak Agg (0 err)</td><td class="ci">6,368 (424)</td><td class="cg">2,575 (192)</td><td class="rat">2.47×</td></tr>
           </tbody>
         </table>
@@ -775,11 +775,11 @@ HTML = """<!DOCTYPE html>
             </tr>
           </thead>
           <tbody>
-            <tr><td>16K Cold Prefill</td><td class="ci">42,126 (4×)</td><td class="cg">14,306 (1.1s)</td><td class="rat">2.94×</td></tr>
-            <tr><td>32K Cold Prefill</td><td class="ci">36,314 (4×)</td><td class="cg">16,375 (2.0s)</td><td class="rat">2.22×</td></tr>
-            <tr><td>64K Cold Prefill</td><td class="ci">37,862 (4×)</td><td class="cg">17,587 (3.7s)</td><td class="rat">2.15×</td></tr>
-            <tr><td>128K Cold Prefill</td><td class="ci">36,606 (4×)</td><td class="cg">18,351 (7.1s)</td><td class="rat">1.99×</td></tr>
-            <tr class="row-hi-gold"><td>1M Cold Prefill ★</td><td class="ci">2,820 (368s)</td><td class="cg">16,412 (64s)</td><td class="rat">5.82× DS</td></tr>
+            <tr><td>16K Cold Prefill</td><td class="ci">42,126 (4×)</td><td class="cg">14,622 (1.1s)</td><td class="rat">2.88×</td></tr>
+            <tr><td>32K Cold Prefill</td><td class="ci">36,314 (4×)</td><td class="cg">16,410 (2.0s)</td><td class="rat">2.21×</td></tr>
+            <tr><td>64K Cold Prefill</td><td class="ci">37,862 (4×)</td><td class="cg">17,876 (3.7s)</td><td class="rat">2.12×</td></tr>
+            <tr><td>131K / 262K Peak</td><td class="ci">36,606 (4×)</td><td class="cg">18,660 (262K)</td><td class="rat">1.96×</td></tr>
+            <tr class="row-hi-gold"><td>1M Cold Prefill ★</td><td class="ci">2,820 (368s)</td><td class="cg">17,072 (60s)</td><td class="rat">6.05× DS</td></tr>
           </tbody>
         </table>
       </div>
@@ -787,16 +787,16 @@ HTML = """<!DOCTYPE html>
       <div>
         <div class="sub-lbl">C=1 5-WORKLOAD DECODE <span class="mini mono">local harness · Ice vs Gold</span></div>
         <div class="solo-grid mono">
-          <div class="solo-box"><div class="solo-k">CODE</div><div class="solo-i">199.8</div><div class="solo-g">198.8</div><div class="solo-r">370 SAM/low</div></div>
-          <div class="solo-box"><div class="solo-k">AGENTIC</div><div class="solo-i">227.7</div><div class="solo-g">177.7</div><div class="solo-r">OFF / max</div></div>
-          <div class="solo-box"><div class="solo-k">JSON</div><div class="solo-i">147.9</div><div class="solo-g">173.9</div><div class="solo-r">309 str/DS</div></div>
-          <div class="solo-box"><div class="solo-k">CHAT</div><div class="solo-i">118.3</div><div class="solo-g">117.6</div><div class="solo-r">1.01× tie</div></div>
-          <div class="solo-box"><div class="solo-k">PROSE</div><div class="solo-i">109.8</div><div class="solo-g">97.3</div><div class="solo-r">1.13× Q4</div></div>
+          <div class="solo-box"><div class="solo-k">CODE</div><div class="solo-i">199.8</div><div class="solo-g">180.1</div><div class="solo-r">370 SAM/low</div></div>
+          <div class="solo-box"><div class="solo-k">AGENTIC</div><div class="solo-i">227.7</div><div class="solo-g">196.8</div><div class="solo-r">OFF / low</div></div>
+          <div class="solo-box"><div class="solo-k">JSON</div><div class="solo-i">147.9</div><div class="solo-g">175.2</div><div class="solo-r">309 str/DS</div></div>
+          <div class="solo-box"><div class="solo-k">CHAT</div><div class="solo-i">118.3</div><div class="solo-g">121.5</div><div class="solo-r">1.03× DS</div></div>
+          <div class="solo-box"><div class="solo-k">PROSE</div><div class="solo-i">109.8</div><div class="solo-g">97.9</div><div class="solo-r">1.12× Q4</div></div>
         </div>
 
         <div class="roof-grid mono">
-          <div class="roof-box gold"><div class="roof-k">1M DEC / WARM</div><div class="roof-v"><span class="i">60</span> / <span class="g">131 t/s</span></div><div class="roof-s">DS 0.22s warm (4.7M)</div></div>
-          <div class="roof-box gold"><div class="roof-k">EFFORT LOW SLO</div><div class="roof-v"><span class="g">c=126</span> (1,925)</div><div class="roof-s">DS T=0 · c=88 T=1</div></div>
+          <div class="roof-box gold"><div class="roof-k">1M DEC / WARM</div><div class="roof-v"><span class="i">60</span> / <span class="g">99.1 t/s</span></div><div class="roof-s">DS 79ms warm (12.9M)</div></div>
+          <div class="roof-box gold"><div class="roof-k">EFFORT LOW SLO</div><div class="roof-v"><span class="g">c=126</span> (1,947)</div><div class="roof-s">DS T=0 · c=88 1,453 T=1</div></div>
           <div class="roof-box ice"><div class="roof-k">CLUSTER POWER</div><div class="roof-v"><span class="i">240W</span> / <span class="g">198W</span></div><div class="roof-s">82°C vs 73°C · 0 swap</div></div>
         </div>
       </div>
@@ -811,7 +811,7 @@ HTML = """<!DOCTYPE html>
         </div>
 
         <div class="legend-row mono">
-          <span class="leg-item"><span class="swatch-g"></span> DS-V4.1-1214 d=1 (91.60)</span>
+          <span class="leg-item"><span class="swatch-g"></span> DS-V4.1-1214 W2 d=1 (90.30)</span>
           <span class="leg-item"><span class="swatch-i"></span> Qwen4-35B NVFP4 d=1 (85.98)</span>
         </div>
       </div>
@@ -819,44 +819,44 @@ HTML = """<!DOCTYPE html>
       <div class="bars-wrap">
         <div class="dpbar">
           <div class="dpbar-hdr">
-            <div class="dpbar-l"><span class="dpbar-name">HumanEval-164</span><span class="dtag mono">+3.1 pp</span><span class="dnote mono">Q4 -b4: 99.4%</span></div>
-            <div class="dpbar-r mono"><span class="sc-g">98.17%</span><span class="sc-sep">vs</span><span class="sc-i">95.12%</span></div>
+            <div class="dpbar-l"><span class="dpbar-name">HumanEval-164</span><span class="dtag mono">+3.7 pp</span><span class="dnote mono">Q4 -b4: 99.4%</span></div>
+            <div class="dpbar-r mono"><span class="sc-g">98.78%</span><span class="sc-sep">vs</span><span class="sc-i">95.12%</span></div>
           </div>
           <div class="dual-tracks">
-            <div class="pbar-track"><div class="pbar-fill-gold" style="width:98.17%;"></div></div>
+            <div class="pbar-track"><div class="pbar-fill-gold" style="width:98.78%;"></div></div>
             <div class="pbar-track"><div class="pbar-fill-ice" style="width:95.12%;"></div></div>
           </div>
         </div>
 
         <div class="dpbar">
           <div class="dpbar-hdr">
-            <div class="dpbar-l"><span class="dpbar-name">AIME 25+26</span><span class="dtag mono">+3.3 pp</span><span class="dnote mono">Q4 -b3: 98.3%</span></div>
-            <div class="dpbar-r mono"><span class="sc-g">96.67%</span><span class="sc-sep">vs</span><span class="sc-i">93.33%</span></div>
+            <div class="dpbar-l"><span class="dpbar-name">AIME 25+26</span><span class="dtag mono">+1.7 pp</span><span class="dnote mono">Q4 -b3: 98.3%</span></div>
+            <div class="dpbar-r mono"><span class="sc-g">95.00%</span><span class="sc-sep">vs</span><span class="sc-i">93.33%</span></div>
           </div>
           <div class="dual-tracks">
-            <div class="pbar-track"><div class="pbar-fill-gold" style="width:96.67%;"></div></div>
+            <div class="pbar-track"><div class="pbar-fill-gold" style="width:95.00%;"></div></div>
             <div class="pbar-track"><div class="pbar-fill-ice" style="width:93.33%;"></div></div>
           </div>
         </div>
 
         <div class="dpbar">
           <div class="dpbar-hdr">
-            <div class="dpbar-l"><span class="dpbar-name">IFEval Strict</span><span class="dtag mono">+10.1 pp</span><span class="dnote mono">Q4 -auto: 95.3%</span></div>
-            <div class="dpbar-r mono"><span class="sc-g">97.74%</span><span class="sc-sep">vs</span><span class="sc-i">87.68%</span></div>
+            <div class="dpbar-l"><span class="dpbar-name">IFEval Strict</span><span class="dtag mono">+10.7 pp</span><span class="dnote mono">Q4 -auto: 95.3%</span></div>
+            <div class="dpbar-r mono"><span class="sc-g">98.36%</span><span class="sc-sep">vs</span><span class="sc-i">87.68%</span></div>
           </div>
           <div class="dual-tracks">
-            <div class="pbar-track"><div class="pbar-fill-gold" style="width:97.74%;"></div></div>
+            <div class="pbar-track"><div class="pbar-fill-gold" style="width:98.36%;"></div></div>
             <div class="pbar-track"><div class="pbar-fill-ice" style="width:87.68%;"></div></div>
           </div>
         </div>
 
         <div class="dpbar">
           <div class="dpbar-hdr">
-            <div class="dpbar-l"><span class="dpbar-name">GPQA Diamond</span><span class="dtag mono">+5.1 pp</span><span class="dnote mono">Q4 -b3: 89.9%</span></div>
-            <div class="dpbar-r mono"><span class="sc-g">91.92%</span><span class="sc-sep">vs</span><span class="sc-i">86.87%</span></div>
+            <div class="dpbar-l"><span class="dpbar-name">GPQA Diamond</span><span class="dtag mono">+3.0 pp</span><span class="dnote mono">DS -b3: 92.2%*</span></div>
+            <div class="dpbar-r mono"><span class="sc-g">89.90%</span><span class="sc-sep">vs</span><span class="sc-i">86.87%</span></div>
           </div>
           <div class="dual-tracks">
-            <div class="pbar-track"><div class="pbar-fill-gold" style="width:91.92%;"></div></div>
+            <div class="pbar-track"><div class="pbar-fill-gold" style="width:89.90%;"></div></div>
             <div class="pbar-track"><div class="pbar-fill-ice" style="width:86.87%;"></div></div>
           </div>
         </div>
@@ -874,11 +874,11 @@ HTML = """<!DOCTYPE html>
 
         <div class="dpbar">
           <div class="dpbar-hdr">
-            <div class="dpbar-l"><span class="dpbar-name">APPS-Competition</span><span class="dtag mono">+16.7 pp</span><span class="dnote mono">Q4 -r5: 70.0%</span></div>
-            <div class="dpbar-r mono"><span class="sc-g">83.33%</span><span class="sc-sep">vs</span><span class="sc-i">66.67%</span></div>
+            <div class="dpbar-l"><span class="dpbar-name">APPS-Competition</span><span class="dtag mono">+10.0 pp</span><span class="dnote mono">Q4 -r5: 70.0%</span></div>
+            <div class="dpbar-r mono"><span class="sc-g">76.67%</span><span class="sc-sep">vs</span><span class="sc-i">66.67%</span></div>
           </div>
           <div class="dual-tracks">
-            <div class="pbar-track"><div class="pbar-fill-gold" style="width:83.33%;"></div></div>
+            <div class="pbar-track"><div class="pbar-fill-gold" style="width:76.67%;"></div></div>
             <div class="pbar-track"><div class="pbar-fill-ice" style="width:66.67%;"></div></div>
           </div>
         </div>
@@ -897,12 +897,12 @@ HTML = """<!DOCTYPE html>
 
       <div>
         <div class="v2-strip mono">
-          <div><span class="vk">DS4.1 FRONTIER v2:</span> <strong>88.28</strong> · 93.7% LiveBench · 76.5% BBEH · 71.3% MuSR</div>
+          <div><span class="vk">DS4.1 FULL T2 v2:</span> <strong>86.88</strong> · 91.6% Live · 73.0% BBEH · 72.0% MuSR (-b3 72.7%)</div>
           <div><span class="vi">QWEN4 LEGACY V4:</span> <strong>22/23</strong> (95.7% VulcanBench v4 w/ SIM) · FITQ 3.33 PPL</div>
         </div>
         <div class="mode-grid mono">
-          <div class="mode-box gold"><div class="mode-k">DS4.1 d=1 v1</div><div class="mode-v">91.60</div><div class="mode-s">6W 1T vs Q4 d=1</div></div>
-          <div class="mode-box gold"><div class="mode-k">DS4.1 v2</div><div class="mode-v">88.28</div><div class="mode-s">10P · 593 t/s</div></div>
+          <div class="mode-box gold"><div class="mode-k">DS4.1 d=1 v1</div><div class="mode-v">90.30</div><div class="mode-s">6W 1T vs Q4 d=1</div></div>
+          <div class="mode-box gold"><div class="mode-k">DS4.1 v2 T2</div><div class="mode-v">86.88</div><div class="mode-s">1,638 · 631 t/s</div></div>
           <div class="mode-box ice"><div class="mode-k">Q4 d=1 NV/Q8</div><div class="mode-v">86.0/85.6</div><div class="mode-s">Pure d=1 stock</div></div>
           <div class="mode-box ice"><div class="mode-k">Q4 -BEST4</div><div class="mode-v">88.40</div><div class="mode-s">89.9 best · 22/23</div></div>
         </div>
@@ -925,13 +925,13 @@ HTML = """<!DOCTYPE html>
           </div>
           <div class="win-box">
             <div class="win-t">PURE d=1 INTELLIGENCE</div>
-            <div class="win-m mono">DS4.1 · +5.62 PTS</div>
-            <div class="win-d">91.60 vs 85.98 d=1 (6W 1T)<br/>+17pp APPS · +10pp IF · 88.3 v2</div>
+            <div class="win-m mono">DS4.1 · +4.32 PTS</div>
+            <div class="win-d">90.30 vs 85.98 d=1 (6W 1T)<br/>98.8 HE · 98.4 IF · 86.9 T2 v2</div>
           </div>
           <div class="win-box">
             <div class="win-t">1M SINGLE-STREAM KING</div>
-            <div class="win-m mono">DS4.1 · 5.8× @ 1M</div>
-            <div class="win-d">16.4K vs 2.82K cold @ 1M ctx<br/>131 vs 60 tok/s dec · 400G ring</div>
+            <div class="win-m mono">DS4.1 · 6.1× @ 1M</div>
+            <div class="win-d">17.1K (60s) vs 2.82K @ 1M ctx<br/>79ms warm (12.9M) · 400G ring</div>
           </div>
           <div class="win-box ice">
             <div class="win-t">DISAGG RDMA &amp; SCALE</div>
@@ -946,19 +946,19 @@ HTML = """<!DOCTYPE html>
           <div class="gate-row"><span class="gate-k">Engine &amp; Weight Format</span><span class="gate-v"><span class="i">Basalt FP4</span><span class="s">vs</span><span class="g">Pico FP8/4</span></span></div>
           <div class="gate-row"><span class="gate-k">Voxel Race 8w (Wall · Pk)</span><span class="gate-v"><span class="i">2m28 · 1.6K</span><span class="s">vs</span><span class="g">13m11 · 603</span></span></div>
           <div class="gate-row"><span class="gate-k">Voxel MAX SLO Worlds</span><span class="gate-v"><span class="i">424w · 7.5K</span><span class="s">vs</span><span class="g">68w · 3.5K</span></span></div>
-          <div class="gate-row"><span class="gate-k">Zero-Loss Parity Proof</span><span class="gate-v"><span class="i">104/104 CU</span><span class="s">·</span><span class="g">.0198 KL</span></span></div>
+          <div class="gate-row"><span class="gate-k">Zero-Loss Parity Proof</span><span class="gate-v"><span class="i">104/104 CU</span><span class="s">·</span><span class="g">.0165 KL</span></span></div>
           <div class="gate-row"><span class="gate-k">10K Chaos &amp; tool_audit</span><span class="gate-v"><span class="i">10K · 7/7</span><span class="s">·</span><span class="g">10K · 7/7</span></span></div>
         </div>
       </div>
 
       <div>
         <div class="plat-note">
-          <span class="i">Pick Qwen4-35B (DP=4)</span> for 400+ agent swarms, 59ms CX-7 RDMA &amp; 42K parallel prefill (2.6× SLO, 424w Voxel). <span class="g">Pick DS-V4.1-1214 (Ring)</span> for 1M context &amp; frontier d=1 IQ (5.8× 1M PF, 91.60 IQ).
+          <span class="i">Pick Qwen4-35B (DP=4)</span> for 400+ agent swarms, 59ms CX-7 RDMA &amp; 42K parallel prefill (2.6× SLO, 424w Voxel). <span class="g">Pick DS-V4.1-1214 W2 (Ring)</span> for sub-60s 1M context &amp; frontier d=1 IQ (6.1× 1M PF, 90.30 IQ).
         </div>
         <div class="bot-grid mono">
-          <div class="bbadge ice"><div class="bb-v">2.6× SLO</div><div class="bb-l">424 vs 160 str</div></div>
-          <div class="bbadge"><div class="bb-v">5.8× 1M</div><div class="bb-l">16.4K vs 2.8K</div></div>
-          <div class="bbadge"><div class="bb-v">+5.62 IQ</div><div class="bb-l">91.60 vs 85.98</div></div>
+          <div class="bbadge ice"><div class="bb-v">2.5× SLO</div><div class="bb-l">424 vs 160 str</div></div>
+          <div class="bbadge"><div class="bb-v">6.1× 1M</div><div class="bb-l">17.1K vs 2.8K</div></div>
+          <div class="bbadge"><div class="bb-v">+4.32 IQ</div><div class="bb-l">90.30 vs 85.98</div></div>
           <div class="bbadge ice"><div class="bb-v">6.2× VR</div><div class="bb-l">424w vs 68w</div></div>
         </div>
       </div>
@@ -969,7 +969,7 @@ HTML = """<!DOCTYPE html>
   <!-- FOOTER -->
   <footer class="ftr">
     <div><strong>Bonelli Systems</strong> · Applied AI Engineering · <strong>bonellisystems.com</strong> · Standard: <span class="g">bonellisystems/openllms-bench</span></div>
-    <div class="mono">Qwen4 W25 (Basalt 53968882) vs DeepSeek-V4.1-1214 W1G (Pico v2 e8b74de) · 4K Retina (3840×2160)</div>
+    <div class="mono">Qwen4 W25 (Basalt 53968882) vs DeepSeek-V4.1-1214 W2 (Pico v2 b4778e0) · 4K Retina (3840×2160)</div>
   </footer>
 
 </div>

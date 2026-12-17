@@ -1,0 +1,183 @@
+{
+  "schema": "openllms-iq-standard/1.0",
+  "id": "dgx-spark-4x-ds1214-w2-base-max-apps-aime-t1",
+  "machine_id": "dgx-spark-4x",
+  "date": "2026-12-17",
+  "started_at": "2026-12-17T14:17:42Z",
+  "finished_at": "2026-12-17T14:32:43Z",
+  "tier": 1,
+  "seed": 20261202,
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "label": "ds1214-w2-base-max-apps-aime",
+  "pack": "Stock FP8/MXFP4 + 96 GiB NVMe Engram (100% unmodified)",
+  "engine": "Pico v2 Wave 2 Ratchet (b4778e0)",
+  "effort": "max",
+  "harness": "inspect_ai 0.3.295 + inspect_evals 0.30.0",
+  "serving_config": {
+    "concurrency": 48,
+    "temperature": "server-default",
+    "top_p": "server-default",
+    "max_tokens": 8192
+  },
+  "summary": {
+    "composite_index": 82.5,
+    "n_pillars": 2,
+    "n_samples": 90,
+    "humaneval_rush_score_pct": null,
+    "humaneval_rush_wall_s": null,
+    "humaneval_rush_tps": null,
+    "wall_clock_s": 900.71,
+    "overall_comp_tps": 589.5,
+    "prompt_tokens": 46107,
+    "completion_tokens": 530939,
+    "reasoning_tokens": 470352,
+    "avg_completion_tokens": 5899.3,
+    "total_tokens": 577046,
+    "dsml_leaks": 0,
+    "dsml_leak_rate_pct": 0.0,
+    "empty_replies": 0,
+    "truncations": 2,
+    "token_limit_kills": 0,
+    "sample_errors": 0
+  },
+  "pillars": {
+    "apps_competition": {
+      "pillar": "Hard Coding",
+      "score_pct": 73.33,
+      "n": 30,
+      "wall_clock_s": 867.0,
+      "components": [
+        "apps_competition"
+      ]
+    },
+    "aime_25_26": {
+      "pillar": "Competition Math",
+      "score_pct": 91.66,
+      "n": 60,
+      "wall_clock_s": 899.0,
+      "components": [
+        "aime2025",
+        "aime2026"
+      ]
+    }
+  },
+  "benchmarks": [
+    {
+      "id": "apps_competition",
+      "pillar": "Hard Coding",
+      "pillar_group": "apps_competition",
+      "name": "APPS Competition (30)",
+      "status": "success",
+      "n_target": 30,
+      "n_scored": 30,
+      "score_pct": 73.33,
+      "stderr_pct": 8.21,
+      "wall_clock_s": 867.0,
+      "agg_completion_tps": 255.3,
+      "prompt_tokens": 30443,
+      "completion_tokens": 221322,
+      "reasoning_tokens": 202800,
+      "avg_completion_tokens": 7377.4,
+      "total_tokens": 251765,
+      "dsml_leaks": 0,
+      "empty_replies": 0,
+      "truncations": 0,
+      "token_limit_kills": 0,
+      "sample_errors": 0,
+      "metrics": {
+        "accuracy": 73.33,
+        "verify.accuracy": 73.33,
+        "stderr": 8.21,
+        "verify.stderr": 8.21
+      }
+    },
+    {
+      "id": "aime2025",
+      "pillar": "Competition Math",
+      "pillar_group": "aime_25_26",
+      "name": "AIME 2025 (30)",
+      "status": "success",
+      "n_target": 30,
+      "n_scored": 30,
+      "score_pct": 93.33,
+      "stderr_pct": 4.63,
+      "wall_clock_s": 873.0,
+      "agg_completion_tps": 173.0,
+      "prompt_tokens": 8563,
+      "completion_tokens": 150995,
+      "reasoning_tokens": 130239,
+      "avg_completion_tokens": 5033.2,
+      "total_tokens": 159558,
+      "dsml_leaks": 0,
+      "empty_replies": 0,
+      "truncations": 1,
+      "token_limit_kills": 0,
+      "sample_errors": 0,
+      "metrics": {
+        "accuracy": 93.33,
+        "aime_scorer.accuracy": 93.33,
+        "stderr": 4.63,
+        "aime_scorer.stderr": 4.63
+      }
+    },
+    {
+      "id": "aime2026",
+      "pillar": "Competition Math",
+      "pillar_group": "aime_25_26",
+      "name": "AIME 2026 (30)",
+      "status": "success",
+      "n_target": 30,
+      "n_scored": 30,
+      "score_pct": 90.0,
+      "stderr_pct": 5.57,
+      "wall_clock_s": 899.0,
+      "agg_completion_tps": 176.4,
+      "prompt_tokens": 7101,
+      "completion_tokens": 158622,
+      "reasoning_tokens": 137313,
+      "avg_completion_tokens": 5287.4,
+      "total_tokens": 165723,
+      "dsml_leaks": 0,
+      "empty_replies": 0,
+      "truncations": 1,
+      "token_limit_kills": 0,
+      "sample_errors": 0,
+      "metrics": {
+        "accuracy": 90.0,
+        "aime_scorer.accuracy": 90.0,
+        "stderr": 5.57,
+        "aime_scorer.stderr": 5.57
+      }
+    }
+  ],
+  "truncation_forensics": {
+    "apps_competition": {
+      "non_truncated_n": 30,
+      "non_truncated_correct": 22,
+      "non_truncated_pct": 73.33,
+      "truncated_n": 0,
+      "truncated_correct": 0,
+      "server_truncations": 0,
+      "harness_token_limit_kills": 0
+    },
+    "aime2025": {
+      "non_truncated_n": 29,
+      "non_truncated_correct": 28,
+      "non_truncated_pct": 96.55,
+      "truncated_n": 1,
+      "truncated_correct": 0,
+      "server_truncations": 1,
+      "harness_token_limit_kills": 0
+    },
+    "aime2026": {
+      "non_truncated_n": 29,
+      "non_truncated_correct": 27,
+      "non_truncated_pct": 93.1,
+      "truncated_n": 1,
+      "truncated_correct": 0,
+      "server_truncations": 1,
+      "harness_token_limit_kills": 0
+    }
+  },
+  "notes": ""
+}
