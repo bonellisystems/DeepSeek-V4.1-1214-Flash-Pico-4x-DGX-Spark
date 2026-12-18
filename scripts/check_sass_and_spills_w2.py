@@ -65,6 +65,17 @@ DEFAULT_HOT_PATTERNS = [
     "index_dense_kernel",
     "sparse_attn",
     "markov_wide_kernel",
+    # Wave 4 Branch D collectives hot kernels (collectives.cu)
+    "allreduce_kernel",
+    "reduce_scatter_kernel",
+    "allreduce_bulk_kernel",
+    "allreduce_bulk_f32_bf16",
+    "reduce_scatter_bulk_kernel",
+    "allgather_kernel",
+    "allgather_bulk_kernel",
+    "allgather_multi_kernel",
+    "alltoall_rows_kernel",
+    "argmax_kernel",
 ]
 
 RE_ARCH = re.compile(r"^\s*arch\s*=\s*(\S+)")
@@ -230,6 +241,25 @@ OCCUPANCY_REG_RULES: list[OccupancyRegRule] = [
         255,
         0,
         "Any k_gemm16/k_moe_down_p variant must stay <=255 regs and 0 stack",
+    ),
+    # Wave 4 Branch D collectives occupancy ceilings (collectives.cu)
+    OccupancyRegRule(
+        "comm_1024thd_collectives",
+        re.compile(
+            r"\b(?:allreduce_kernel|reduce_scatter_kernel|allreduce_bulk_kernel|"
+            r"allreduce_bulk_f32_bf16(?:_wire)?_kernel|reduce_scatter_bulk_kernel|"
+            r"allgather_kernel|allgather_bulk_kernel|allgather_multi_kernel)\b"
+        ),
+        64,
+        0,
+        "1024-thd collective kernels must stay <=64 regs and 0 stack to fit 64K SM RF cleanly",
+    ),
+    OccupancyRegRule(
+        "comm_256thd_collectives",
+        re.compile(r"\b(?:alltoall_rows_kernel|argmax_kernel)\b"),
+        64,
+        0,
+        "256-thd alltoall_rows/argmax_kernel must stay <=64 regs and 0 stack (Wave 4: 48/26 regs)",
     ),
 ]
 
@@ -1090,7 +1120,7 @@ def main() -> int:
         )
     print(f"  TMA async-fence hazards  : {summary['tma_fence_hazards']} [GATE: == 0]")
     print(
-        f"  Occupancy reg ceilings   : {summary['occupancy_guarded_kernels']} k_gemm16/k_moe_down_p kernels, "
+        f"  Occupancy reg ceilings   : {summary['occupancy_guarded_kernels']} guarded kernels (k_gemm16/k_moe_down_p + comm), "
         f"{summary['occupancy_reg_hazards']} violations [GATE: == 0]"
     )
 
@@ -1152,7 +1182,7 @@ def main() -> int:
         else:
             print(
                 "GATE VERDICT: PASS (0 LOCAL spills, 0 hot STACK spills, 0 odd-UR LDGSTS, "
-                "0 TMA-fence hazards, 0 k_gemm16/k_moe_down_p occupancy regressions)"
+                "0 TMA-fence hazards, 0 occupancy regressions)"
             )
     else:
         print("GATE VERDICT: FAIL -> " + "; ".join(gate_fail_reasons))
