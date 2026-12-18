@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Render the Bonelli Systems 4K Retina Card (1280x720 logical @ 3x = 3840x2160) for DeepSeek-V4.1-Flash-1214 Wave 4."""
+"""Render the Bonelli Systems 4K Retina Card (1280x720 logical @ 3x = 3840x2160) for DeepSeek-V4.1-Flash-1214 Wave 4.
+100% fresh Wave 4 (79a64c4) measurements across all 10 Frontier IQ v2 pillars (1,638 items), uniform Thinking-OFF Solo C=1,
+and full side-by-side runtime MXFP4+OEA vs Pure-FP8 Exact-MoE disclosure."""
 import os
 import shutil
 from pathlib import Path
@@ -12,15 +14,15 @@ PNG_PATH = REPO / "assets" / "ds1214-4x-spark-w4-retina-card.png"
 ART_PATH = Path(os.environ["RETINA_ART_OUT"]) if os.environ.get("RETINA_ART_OUT") else None
 
 PILLARS = [
-    ("BBEH Extra Hard",  81.74, "W4 Fast 115 ★ · +2.6pp",   "gold"),
-    ("LiveBench",        91.62, "W2 T2 150 · W4 Fast 90.1", "gold"),
-    ("MuSR Deductive",   72.00, "W2 T2 150 · -b3 72.7%",    "ice"),
-    ("AIME 25+26",       95.00, "W2 T2 57/60 · 96.7% A26",  "gold"),
-    ("GPQA Diamond",     89.90, "W2 T2 198 · -b3 92.2%*",   "ice"),
-    ("APPS-Competition", 76.67, "W2 T2 23/30 · T=1 low",    "ice"),
-    ("IFEval Strict",    98.36, "W2 T2 200 · Record",       "gold"),
-    ("MMLU-Pro",         89.00, "W2 T2 178/200",            "gold"),
-    ("BFCL v3 Tools",    84.38, "W4 Fast 64 · W2 T2 84.4",  "gold"),
+    ("BBEH Extra Hard",  82.17, "W4 Full 230 ★ (+9.1pp)", "gold"),
+    ("LiveBench",        92.87, "W4 Full 150 ★ (+1.3pp)", "gold"),
+    ("MuSR Deductive",   70.67, "W4 Full 150 (0 leak)",   "ice"),
+    ("AIME 25+26",       98.34, "W4 59/60 ★ (100% A25)",  "gold"),
+    ("GPQA Diamond",     91.92, "W4 182/198 ★ (+2.0pp)",  "gold"),
+    ("APPS-Competition", 80.00, "W4 24/30 (+3.3pp)",      "ice"),
+    ("IFEval Strict",    97.74, "W4 Full 200 (0 cut)",    "gold"),
+    ("MMLU-Pro",         89.00, "W4 178/200 (0 cut)",     "gold"),
+    ("BFCL v3 Tools",    87.89, "W4 225/256 ★ (+3.5pp)",  "gold"),
 ]
 
 def render_pillars() -> str:
@@ -188,7 +190,7 @@ HTML = f"""<!DOCTYPE html>
   }}
 
   .subtitle {{
-    font-size: 8.8px;
+    font-size: 8.7px;
     font-weight: 500;
     color: var(--ink-2);
     white-space: nowrap;
@@ -218,7 +220,7 @@ HTML = f"""<!DOCTYPE html>
   .pill-v {{ font-size: 11px; font-weight: 800; color: var(--ink); }}
   .pill.p-gold .pill-v {{ color: var(--gold-bright); }}
   .pill.p-ice  .pill-v {{ color: var(--ice-bright); }}
-  .pill-l {{ font-size: 7.5px; font-weight: 600; letter-spacing: 0.06em; color: var(--ink-3); text-transform: uppercase; }}
+  .pill-l {{ font-size: 7.4px; font-weight: 600; letter-spacing: 0.05em; color: var(--ink-3); text-transform: uppercase; }}
 
   /* TOP 4 KPI CARDS */
   .kpi-row {{
@@ -249,16 +251,16 @@ HTML = f"""<!DOCTYPE html>
   }}
 
   .kpi-title {{
-    font-size: 8.5px;
+    font-size: 8.4px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     color: var(--ink-3);
     text-transform: uppercase;
     white-space: nowrap;
   }}
 
   .kpi-badge {{
-    font-size: 8px;
+    font-size: 7.9px;
     font-weight: 700;
     padding: 1.5px 5.5px;
     border-radius: 3px;
@@ -293,7 +295,7 @@ HTML = f"""<!DOCTYPE html>
   }}
 
   .kpi-sub {{
-    font-size: 8.4px;
+    font-size: 8.2px;
     font-weight: 500;
     color: var(--ink-2);
     white-space: nowrap;
@@ -343,7 +345,7 @@ HTML = f"""<!DOCTYPE html>
   }}
 
   .col-sub {{
-    font-size: 8.5px;
+    font-size: 8.4px;
     font-weight: 600;
     color: var(--ink-3);
     white-space: nowrap;
@@ -385,7 +387,7 @@ HTML = f"""<!DOCTYPE html>
   .sub-lbl {{
     font-size: 8px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--ink-3);
     margin-bottom: 3px;
@@ -419,14 +421,14 @@ HTML = f"""<!DOCTYPE html>
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 5px;
-    padding: 4px 4px;
+    padding: 4px 3px;
     text-align: center;
     min-width: 0;
   }}
 
-  .solo-k {{ font-size: 7px; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-3); }}
+  .solo-k {{ font-size: 7px; font-weight: 700; letter-spacing: 0.05em; color: var(--ink-3); }}
   .solo-v {{ font-size: 12px; font-weight: 800; color: var(--gold-bright); line-height: 1.15; }}
-  .solo-s {{ font-size: 7px; color: var(--ink-2); white-space: nowrap; }}
+  .solo-s {{ font-size: 6.7px; color: var(--ink-2); white-space: nowrap; }}
 
   .roof-strip {{
     display: grid;
@@ -444,7 +446,7 @@ HTML = f"""<!DOCTYPE html>
 
   .roof-k {{ font-size: 7px; font-weight: 700; letter-spacing: 0.05em; color: var(--ink-3); text-transform: uppercase; white-space: nowrap; }}
   .roof-v {{ font-size: 11px; font-weight: 800; color: var(--ink); line-height: 1.15; white-space: nowrap; }}
-  .roof-s {{ font-size: 7.3px; color: var(--ice-bright); white-space: nowrap; }}
+  .roof-s {{ font-size: 7.2px; color: var(--ice-bright); white-space: nowrap; }}
 
   /* CENTER COLUMN: 9 IQ BARS */
   .bars-wrap {{
@@ -535,7 +537,7 @@ HTML = f"""<!DOCTYPE html>
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 5px;
-    padding: 5px 6px;
+    padding: 5px 5px;
     text-align: center;
     min-width: 0;
   }}
@@ -543,13 +545,13 @@ HTML = f"""<!DOCTYPE html>
   .mode-tile.m-gold {{ border-color: var(--gold-dim); }}
   .mode-tile.m-ice  {{ border-color: var(--ice-dim); }}
 
-  .mode-k {{ font-size: 7.2px; font-weight: 700; letter-spacing: 0.05em; color: var(--ink-3); text-transform: uppercase; white-space: nowrap; }}
+  .mode-k {{ font-size: 7.1px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-3); text-transform: uppercase; white-space: nowrap; }}
   .mode-v {{ font-size: 13px; font-weight: 800; line-height: 1.15; white-space: nowrap; }}
   .m-gold .mode-v {{ color: var(--gold-bright); }}
   .m-ice  .mode-v {{ color: var(--ice-bright); }}
-  .mode-s {{ font-size: 7.1px; color: var(--ink-2); white-space: nowrap; }}
+  .mode-s {{ font-size: 6.9px; color: var(--ink-2); white-space: nowrap; }}
 
-  /* RIGHT COLUMN: KERNELS & PROOF GATE */
+  /* RIGHT COLUMN: KERNELS & FIDELITY GATE */
   .kw-grid {{
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -579,12 +581,12 @@ HTML = f"""<!DOCTYPE html>
   .kw-m {{ font-size: 7.8px; font-weight: 800; white-space: nowrap; }}
   .kw-gold .kw-m {{ color: var(--gold-bright); }}
   .kw-ice  .kw-m {{ color: var(--ice-bright); }}
-  .kw-d {{ font-size: 7.7px; color: var(--ink-2); line-height: 1.3; }}
+  .kw-d {{ font-size: 7.6px; color: var(--ink-2); line-height: 1.3; }}
 
   .gate-table {{
     width: 100%;
     border-collapse: collapse;
-    font-size: 8.7px;
+    font-size: 8.5px;
   }}
 
   .gate-table td {{
@@ -602,9 +604,9 @@ HTML = f"""<!DOCTYPE html>
     border-left: 3px solid var(--gold);
     border-radius: 5px;
     padding: 6px 8px;
-    font-size: 8.0px;
+    font-size: 7.9px;
     color: var(--ink-2);
-    line-height: 1.36;
+    line-height: 1.35;
   }}
 
   .callout strong {{ color: var(--gold-bright); font-weight: 700; }}
@@ -630,7 +632,7 @@ HTML = f"""<!DOCTYPE html>
   .b-v {{ font-size: 10.5px; font-weight: 800; line-height: 1.15; white-space: nowrap; }}
   .bt-gold .b-v {{ color: var(--gold-bright); }}
   .bt-ice  .b-v {{ color: var(--ice-bright); }}
-  .b-l {{ font-size: 6.6px; font-weight: 700; letter-spacing: 0.03em; color: var(--ink-3); text-transform: uppercase; white-space: nowrap; }}
+  .b-l {{ font-size: 6.5px; font-weight: 700; letter-spacing: 0.03em; color: var(--ink-3); text-transform: uppercase; white-space: nowrap; }}
 
   /* FOOTER */
   .footer {{
@@ -639,7 +641,7 @@ HTML = f"""<!DOCTYPE html>
     align-items: center;
     padding-top: 6px;
     border-top: 1px solid var(--border);
-    font-size: 8.5px;
+    font-size: 8.4px;
     color: var(--ink-3);
     white-space: nowrap;
   }}
@@ -671,7 +673,7 @@ HTML = f"""<!DOCTYPE html>
           <span class="title-text">DEEPSEEK-V4.1-FLASH-<span class="g">1214</span> · 4× SPARK · <span class="g">WAVE 4</span></span>
           <span class="engine-pill mono">PICO V2 · 79A64C4</span>
         </div>
-        <div class="subtitle">100% Unmodified Stock 552B MoE + 96G Engram + 1214 Vision · 0 Local / 0 Hot Stack · Stock CUDA 13.0 nvcc · 400G CX-7 · $0 API</div>
+        <div class="subtitle">Stock 1214 Checkpoint (552B + 96G Engram) · Runtime MXFP4 + OEA (WIDE_FP4=0, TE=7) · Stock CUDA 13.0 nvcc · 400G CX-7</div>
       </div>
     </div>
     <div class="hdr-pills">
@@ -681,11 +683,11 @@ HTML = f"""<!DOCTYPE html>
       </div>
       <div class="pill p-gold">
         <span class="pill-v mono">10,000 / 10K PASS</span>
-        <span class="pill-l mono">0.0130 KL · 0/0/0 SAN · 36/36 MN</span>
+        <span class="pill-l mono">KL 0.0130 (36%) · 0/0/0 SAN</span>
       </div>
       <div class="pill p-gold">
-        <span class="pill-v mono">90.30 v1 · 86.88 v2</span>
-        <span class="pill-l mono">88.75 FAST (443) · 0 LEAK</span>
+        <span class="pill-v mono">89.00 v2 · 92.04 v1</span>
+        <span class="pill-l mono">FRESH W4 (1,638) · 0 LEAK</span>
       </div>
     </div>
   </header>
@@ -701,40 +703,40 @@ HTML = f"""<!DOCTYPE html>
         <span class="kpi-val mono">176</span>
         <span class="kpi-unit mono">OFF · 2,687 t/s</span>
       </div>
-      <div class="kpi-sub mono">OFF pk 2,770 · low T=0 c=136 2,057 · T=1 c=104 1,585</div>
+      <div class="kpi-sub mono">Pure-FP8: 144 OFF / 64 low · MXFP4 low: c=104 (1,585)</div>
     </div>
     <div class="kpi k-ice">
       <div class="kpi-top">
         <span class="kpi-title">COLD PREFILL (4K → 1.048M)</span>
-        <span class="kpi-badge mono">+8..26% 4K–64K</span>
+        <span class="kpi-badge mono">+66% vs Pure-FP8</span>
       </div>
       <div class="kpi-main">
         <span class="kpi-val mono">19,399</span>
         <span class="kpi-unit mono">pk · 17.4K @ 1M</span>
       </div>
-      <div class="kpi-sub mono">64K 19.4K ★ · 128K 19.2K · 1M 125/128 dec (+36%)</div>
+      <div class="kpi-sub mono">Pure-FP8: 11.7K pk / 10.9K @ 1M · 1M dec 128.4 (+36%)</div>
     </div>
     <div class="kpi k-ice">
       <div class="kpi-top">
-        <span class="kpi-title">SOLO DECODE (C=1 · 5W)</span>
-        <span class="kpi-badge mono">206 PK · +36% @1M</span>
+        <span class="kpi-title">SOLO DECODE (C=1 · THINK OFF)</span>
+        <span class="kpi-badge mono">UNIFORM OFF · 5W</span>
       </div>
       <div class="kpi-main">
-        <span class="kpi-val mono">191.7</span>
+        <span class="kpi-val mono">184.5</span>
         <span class="kpi-unit mono">Agent · 174 JSON</span>
       </div>
-      <div class="kpi-sub mono">Agent 192 max (206pk) · Code 174 (198pk) · 1M 128.4</div>
+      <div class="kpi-sub mono">OFF: Code 144 · Chat 113 · Prose 89 (Pure-FP8: 156..82)</div>
     </div>
     <div class="kpi k-gold">
       <div class="kpi-top">
-        <span class="kpi-title">FRONTIER IQ v2 &amp; v1</span>
-        <span class="kpi-badge mono">88.75 FAST · 0 LEAK</span>
+        <span class="kpi-title">FRONTIER IQ v2 &amp; v1 (FRESH W4)</span>
+        <span class="kpi-badge mono">1,638 FRESH · 0L</span>
       </div>
       <div class="kpi-main">
-        <span class="kpi-val mono">90.30</span>
-        <span class="kpi-unit mono">v1 · 86.88 v2</span>
+        <span class="kpi-val mono">89.00</span>
+        <span class="kpi-unit mono">v2 · 92.04 v1 ★</span>
       </div>
-      <div class="kpi-sub mono">Fast: 81.7% BBEH ★ · 98.8% HE · 90.1% Live · 84.4% BFCL</div>
+      <div class="kpi-sub mono">59/60 AIME · 99.4 HE · 91.9 GPQA · 87.9 BFCL · 82.2 BBEH</div>
     </div>
   </section>
 
@@ -760,13 +762,13 @@ HTML = f"""<!DOCTYPE html>
             </tr>
           </thead>
           <tbody>
-            <tr><td class="c-lbl">c=64 OFF</td><td class="r">2,055.7</td><td class="r">32.1</td><td class="r">0.31s</td><td class="r">+132 W3</td><td class="r st-ice">PASS</td></tr>
-            <tr><td class="c-lbl">c=128 OFF</td><td class="r">2,512.3</td><td class="r">19.6</td><td class="r">0.37s</td><td class="r">144: 2.61K</td><td class="r st-ice">PASS</td></tr>
-            <tr class="hi"><td class="c-lbl">c=176 OFF</td><td class="r agg">2,686.6</td><td class="r">15.3</td><td class="r">0.28s</td><td class="r">+16 slots!</td><td class="r st-gold">MAX OFF ★</td></tr>
-            <tr><td class="c-lbl">c=224 OFF</td><td class="r">2,769.6</td><td class="r">12.4</td><td class="r">0.49s</td><td class="r">+67 / -47%</td><td class="r st-ice">PEAK 2.77K</td></tr>
+            <tr><td class="c-lbl">c=64 OFF</td><td class="r">2,055.7</td><td class="r">32.1</td><td class="r">0.31s</td><td class="r">FP8 1.72K</td><td class="r st-ice">PASS</td></tr>
+            <tr><td class="c-lbl">c=128 OFF</td><td class="r">2,512.3</td><td class="r">19.6</td><td class="r">0.37s</td><td class="r">FP8 2.19K</td><td class="r st-ice">PASS</td></tr>
+            <tr class="hi"><td class="c-lbl">c=176 OFF</td><td class="r agg">2,686.6</td><td class="r">15.3</td><td class="r">0.28s</td><td class="r">+16 W3!</td><td class="r st-gold">MAX OFF ★</td></tr>
+            <tr><td class="c-lbl">c=224 OFF</td><td class="r">2,769.6</td><td class="r">12.4</td><td class="r">0.49s</td><td class="r">FP8 2.43K</td><td class="r st-ice">PEAK 2.77K</td></tr>
             <tr class="hi"><td class="c-lbl">c=104 LOW</td><td class="r agg">1,585.2</td><td class="r">15.2</td><td class="r">0.80s</td><td class="r">+8 sl T=1</td><td class="r st-gold">MAX T=1 ★</td></tr>
             <tr class="hi"><td class="c-lbl">c=136 LOW</td><td class="r agg">2,056.8</td><td class="r">15.1</td><td class="r">1.15s</td><td class="r">+8 sl T=0</td><td class="r st-gold">MAX T=0 ★</td></tr>
-            <tr><td class="c-lbl">c=224 LOW</td><td class="r">2,170.5</td><td class="r">9.7</td><td class="r">1.61s</td><td class="r">T=1: 1.80K</td><td class="r st-ice">PEAK +35</td></tr>
+            <tr><td class="c-lbl">c=224 LOW</td><td class="r">2,170.5</td><td class="r">9.7</td><td class="r">1.61s</td><td class="r">FP8 1.57K</td><td class="r st-ice">PEAK +35</td></tr>
           </tbody>
         </table>
       </div>
@@ -775,21 +777,21 @@ HTML = f"""<!DOCTYPE html>
         <div class="sub-lbl">COLD PREFILL LADDER (4K → 1.048M · 36/36 RULER NEEDLES)</div>
         <table class="pf-table mono">
           <tbody>
-            <tr><td class="pf-d">4K / 8K</td><td class="pf-v">11.9 / 15.6K</td><td class="pf-n">0.34s / 0.52s (+16–26% W3!)</td></tr>
-            <tr><td class="pf-d">16K / 32K</td><td class="pf-v">17.7 / 19.0K</td><td class="pf-n">0.92s / 1.72s (+8–12% W3!)</td></tr>
-            <tr><td class="pf-d">64K / 128K</td><td class="pf-v">19.4★ / 19.2K</td><td class="pf-n">3.37s / 6.81s (152ms 128K w)</td></tr>
-            <tr><td class="pf-d">256K / 512K</td><td class="pf-v">19.0 / 18.3K</td><td class="pf-n">13.8s / 28.5s (RULER 173/167)</td></tr>
-            <tr class="hi"><td class="pf-d">1.048M Ctx</td><td class="pf-v">17,371 ★</td><td class="pf-n">60.34s · 149ms w · 128.4 dec!</td></tr>
+            <tr><td class="pf-d">4K / 8K</td><td class="pf-v">11.9 / 15.6K</td><td class="pf-n">0.34s / 0.52s (FP8: 9.1 / 10.2K)</td></tr>
+            <tr><td class="pf-d">16K / 32K</td><td class="pf-v">17.7 / 19.0K</td><td class="pf-n">0.92s / 1.72s (FP8: 11.0 / 11.5K)</td></tr>
+            <tr><td class="pf-d">64K / 128K</td><td class="pf-v">19.4★ / 19.2K</td><td class="pf-n">3.37s / 6.81s (152ms 128K warm)</td></tr>
+            <tr><td class="pf-d">256K / 512K</td><td class="pf-v">19.0 / 18.3K</td><td class="pf-n">13.8s / 28.5s (RULER 173 / 167)</td></tr>
+            <tr class="hi"><td class="pf-d">1.048M Ctx</td><td class="pf-v">17,371 ★</td><td class="pf-n">60.3s (FP8 10.9K) · 128.4 dec!</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="solo-strip mono">
-        <div class="solo-tile"><div class="solo-k">AGENTIC</div><div class="solo-v">191.7</div><div class="solo-s">206 pk max</div></div>
-        <div class="solo-tile"><div class="solo-k">JSON</div><div class="solo-v">173.8</div><div class="solo-s">186 pk off</div></div>
-        <div class="solo-tile"><div class="solo-k">CODE</div><div class="solo-v">173.5</div><div class="solo-s">198 pk low</div></div>
-        <div class="solo-tile"><div class="solo-k">CHAT</div><div class="solo-v">118.8</div><div class="solo-s">127 pk low</div></div>
-        <div class="solo-tile"><div class="solo-k">PROSE</div><div class="solo-v">98.0</div><div class="solo-s">102 pk max</div></div>
+        <div class="solo-tile"><div class="solo-k">AGENTIC</div><div class="solo-v">184.5</div><div class="solo-s">OFF · low 172</div></div>
+        <div class="solo-tile"><div class="solo-k">JSON</div><div class="solo-v">173.8</div><div class="solo-s">OFF · low 161</div></div>
+        <div class="solo-tile"><div class="solo-k">CODE</div><div class="solo-v">144.1</div><div class="solo-s">OFF · low 174</div></div>
+        <div class="solo-tile"><div class="solo-k">CHAT</div><div class="solo-v">112.9</div><div class="solo-s">OFF · low 113</div></div>
+        <div class="solo-tile"><div class="solo-k">PROSE</div><div class="solo-v">88.8</div><div class="solo-s">OFF · low 94</div></div>
       </div>
 
       <div class="roof-strip mono">
@@ -799,12 +801,12 @@ HTML = f"""<!DOCTYPE html>
       </div>
     </section>
 
-    <!-- CENTER COLUMN: FRONTIER IQ v2 -->
+    <!-- CENTER COLUMN: FRONTIER IQ v2 (100% FRESH WAVE 4) -->
     <section class="col-panel">
       <div>
         <div class="col-hdr">
           <h2 class="col-title">FRONTIER IQ v2</h2>
-          <span class="col-sub mono">UK AISI · W4 Fast (443) + W2 Full T2</span>
+          <span class="col-sub mono">UK AISI · 100% Fresh W4 (1,638 items)</span>
         </div>
         <div class="bars-wrap" style="margin-top:6px;">
           {render_pillars()}
@@ -817,19 +819,19 @@ HTML = f"""<!DOCTYPE html>
       </div>
 
       <div class="iq-modes mono">
-        <div class="mode-tile m-gold"><div class="mode-k">FRONTIER v2</div><div class="mode-v">86.88</div><div class="mode-s">W2 T2 · 88.75 Fast</div></div>
-        <div class="mode-tile m-gold"><div class="mode-k">IQ v1 (W2)</div><div class="mode-v">90.30</div><div class="mode-s">0 leak · 580 Fast</div></div>
-        <div class="mode-tile m-ice"><div class="mode-k">HUMANEVAL</div><div class="mode-v">98.78%</div><div class="mode-s">162/164 · 247s (-32s)</div></div>
-        <div class="mode-tile m-ice"><div class="mode-k">KL FIDELITY</div><div class="mode-v">0.0130</div><div class="mode-s">Bit-Exact vs W3 ★</div></div>
+        <div class="mode-tile m-gold"><div class="mode-k">FRONTIER v2</div><div class="mode-v">89.00</div><div class="mode-s">Fresh W4 · 1,638 ★</div></div>
+        <div class="mode-tile m-gold"><div class="mode-k">IQ v1 (W4)</div><div class="mode-v">92.04</div><div class="mode-s">Fresh W4 · 0 leak</div></div>
+        <div class="mode-tile m-ice"><div class="mode-k">HUMANEVAL</div><div class="mode-v">99.39%</div><div class="mode-s">163/164 · 144s ★</div></div>
+        <div class="mode-tile m-ice"><div class="mode-k">KL · GREEDY</div><div class="mode-v">0.0130</div><div class="mode-s">36% (FP8 .006/55%)</div></div>
       </div>
     </section>
 
-    <!-- RIGHT COLUMN: STACK & PROOF GATE -->
+    <!-- RIGHT COLUMN: STACK & FIDELITY GATE -->
     <section class="col-panel">
       <div>
         <div class="col-hdr">
-          <h2 class="col-title">STACK &amp; PROOF GATE</h2>
-          <span class="col-sub mono">Stock nvcc · 100% Stock 1214</span>
+          <h2 class="col-title">STACK &amp; FIDELITY GATE</h2>
+          <span class="col-sub mono">MXFP4+OEA vs Pure-FP8</span>
         </div>
         <div class="kw-grid" style="margin-top:6px;">
           <div class="kw kw-gold">
@@ -845,35 +847,35 @@ HTML = f"""<!DOCTYPE html>
             <div class="kw-d">Lockless ibv_qp_ex (924B inline) + k+1/k+2 Engram → 0.28s c=176</div>
           </div>
           <div class="kw kw-ice">
-            <div class="kw-top"><span class="kw-t">BUG #15/#16 LOCK</span><span class="kw-m mono">10K PASS</span></div>
-            <div class="kw-d">Engram bounds + Session* lookup + big-slot fix (8/8 inv · 52/52)</div>
+            <div class="kw-top"><span class="kw-t">PURE-FP8 MODE</span><span class="kw-m mono">144 / 64</span></div>
+            <div class="kw-d">Same binary (FP4=0, OEA=off): 2,433 pk · 11.7K PF · 0.0062 KL</div>
           </div>
         </div>
       </div>
 
       <div>
-        <div class="sub-lbl">ZERO-COMPROMISE VERIFICATION GATE</div>
+        <div class="sub-lbl">VERIFICATION &amp; FIDELITY GATE (FRESH WAVE 4)</div>
         <table class="gate-table mono">
           <tbody>
-            <tr><td class="g-k">KL Parity vs Pure-FP8 Gold</td><td class="g-v gold">0.0130 (Bit-Exact W3)</td></tr>
+            <tr><td class="g-k">KL · Greedy (MXFP4 · FP8)</td><td class="g-v gold">.0130 (1/8·36%) · .006 (55%)</td></tr>
+            <tr><td class="g-k">Pure-FP8 Exact-MoE (79a64c4)</td><td class="g-v ice">144 OFF · 64 low · 10.9K 1M</td></tr>
             <tr><td class="g-k">OpenAI + Anthropic tool_audit</td><td class="g-v gold">7 / 7 · 20/20 API (0L)</td></tr>
             <tr><td class="g-k">10K-Client Chaos Swarm (224s)</td><td class="g-v gold">10,000 / 10,000 PASS</td></tr>
             <tr><td class="g-k">RULER 4K→1M · 36-Turn JSON</td><td class="g-v ice">36/36 (181 t/s) · 36/36</td></tr>
-            <tr><td class="g-k">SASS (658) · Inv · Sanitizer</td><td class="g-v ice">0 LOC · 52/52 · 0/0/0</td></tr>
-            <tr><td class="g-k">Thermals · Power · Swap</td><td class="g-v ice">67.5°C · 211W · 0.0M</td></tr>
+            <tr><td class="g-k">SASS (658) · San · Swap</td><td class="g-v ice">0 LOC · 0/0/0 · 0.0M swap</td></tr>
           </tbody>
         </table>
       </div>
 
       <div class="callout">
-        <strong>Wave 4 Post-Wave Ratchet (79a64c4)</strong> lifts MAX SLO to <strong>c=176 OFF (+16, 2,687 t/s, 0.28s p95)</strong>, <strong>c=104 low T=1 (+8)</strong> &amp; <strong>c=136 T=0 (+8)</strong>, <strong>2,770 OFF pk</strong>, <strong>19,399 64K cold PF</strong>, <strong>+36% 1M dec (128.4)</strong>, <strong>88.75 Fast IQ (81.7% BBEH ★)</strong>, and <strong>104/104 Voxel (3.11K pk!)</strong>.
+        <strong>Wave 4 (79a64c4) Fresh Proof:</strong> Runtime MXFP4+OEA (<strong>KL 0.0130</strong>, exact FP8 in &lt;think&gt;/DSML/wide) delivers <strong>89.00 Frontier v2 / 92.04 IQ v1</strong> (1,638 fresh items: <strong>59/60 AIME</strong>, <strong>99.4% HE</strong>, <strong>91.9% GPQA</strong>, <strong>87.9% BFCL</strong>, <strong>82.2% BBEH</strong>) at <strong>+66% PF</strong> &amp; <strong>+51% low SLO</strong> over Pure-FP8.
       </div>
 
       <div class="badge-strip mono">
-        <div class="b-tile bt-gold"><div class="b-v">10K PASS</div><div class="b-l">0 5XX · 0 RESTART</div></div>
+        <div class="b-tile bt-gold"><div class="b-v">89.00 v2</div><div class="b-l">92.04 v1 FRESH W4</div></div>
         <div class="b-tile bt-gold"><div class="b-v">176 / 104</div><div class="b-l">OFF · LOW T=1 SLO</div></div>
-        <div class="b-tile bt-ice"><div class="b-v">19.4K PF</div><div class="b-l">128.4 1M DEC (+36%)</div></div>
-        <div class="b-tile bt-gold"><div class="b-v">3.11K VR</div><div class="b-l">104/104 · 81.7 BBEH</div></div>
+        <div class="b-tile bt-ice"><div class="b-v">19.4K PF</div><div class="b-l">FP8 11.7K · 128 1M</div></div>
+        <div class="b-tile bt-gold"><div class="b-v">3.11K VR</div><div class="b-l">104/104 · 10K PASS</div></div>
       </div>
     </section>
 
@@ -882,7 +884,7 @@ HTML = f"""<!DOCTYPE html>
   <!-- FOOTER -->
   <footer class="footer">
     <div><strong>Bonelli Systems</strong> · Applied AI Engineering · <strong>bonellisystems.com</strong> · Standard: <strong>bonellisystems/openllms-bench</strong></div>
-    <div class="mono">Pico v2 (ds41f-4xgx10-switchless · Wave 4 79a64c4 · Stock CUDA 13.0 nvcc) · 4K Retina Edition (3840×2160)</div>
+    <div class="mono">Pico v2 (79a64c4 · Stock 1214 + Runtime MXFP4/OEA · Stock CUDA 13.0 nvcc) · 4K Retina Edition (3840×2160)</div>
   </footer>
 
 </div>

@@ -1,0 +1,312 @@
+{
+  "schema": "openllms-decode-workloads/1.0",
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "runs_per_workload": 3,
+  "elapsed_s": 837.0,
+  "api_conformance": {
+    "passed": 20,
+    "total": 20,
+    "checks": [
+      {
+        "name": "health_endpoint",
+        "ok": true,
+        "detail": "status=200"
+      },
+      {
+        "name": "models_list",
+        "ok": true,
+        "detail": "n=1"
+      },
+      {
+        "name": "nonstream_off",
+        "ok": true,
+        "detail": "'OK'"
+      },
+      {
+        "name": "stream_off_usage",
+        "ok": true,
+        "detail": "tok=14"
+      },
+      {
+        "name": "thinking_on_low",
+        "ok": true,
+        "detail": "reas=34c"
+      },
+      {
+        "name": "thinking_on_max",
+        "ok": true,
+        "detail": "reas=34c"
+      },
+      {
+        "name": "short_max_tokens_strict",
+        "ok": true,
+        "detail": "comp_tok=16"
+      },
+      {
+        "name": "stop_sequence",
+        "ok": true,
+        "detail": "'A, B, C, '"
+      },
+      {
+        "name": "json_object_off",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "json_object_thinking_on",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "logprobs_top5",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "tool_single_off",
+        "ok": true,
+        "detail": "n=1"
+      },
+      {
+        "name": "tool_single_thinking_on",
+        "ok": true,
+        "detail": "n=1"
+      },
+      {
+        "name": "tool_parallel",
+        "ok": true,
+        "detail": "n=2"
+      },
+      {
+        "name": "parallel_tool_calls_false",
+        "ok": true,
+        "detail": "n=1"
+      },
+      {
+        "name": "tool_choice_none",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "tool_roundtrip",
+        "ok": true,
+        "detail": "'The weather in Tokyo is currently **clear** with a'"
+      },
+      {
+        "name": "sampling_t1_p1_no_cjk",
+        "ok": true,
+        "detail": "cjk=0"
+      },
+      {
+        "name": "greedy_reproducible",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "invalid_req_4xx",
+        "ok": true,
+        "detail": "status=400"
+      }
+    ]
+  },
+  "workloads": {
+    "off": {
+      "prose": {
+        "median_tps": 81.9,
+        "mean_tps": 81.2,
+        "runs_tps": [
+          81.88,
+          83.61,
+          78.21
+        ],
+        "median_ttft_ms": 131.7,
+        "avg_comp_tokens": 512,
+        "dsml_leaks": 0
+      },
+      "code": {
+        "median_tps": 138.5,
+        "mean_tps": 142.7,
+        "runs_tps": [
+          120.64,
+          138.49,
+          169.06
+        ],
+        "median_ttft_ms": 135.2,
+        "avg_comp_tokens": 512,
+        "dsml_leaks": 0
+      },
+      "chat": {
+        "median_tps": 98.6,
+        "mean_tps": 96.9,
+        "runs_tps": [
+          91.45,
+          100.58,
+          98.59
+        ],
+        "median_ttft_ms": 189.0,
+        "avg_comp_tokens": 512,
+        "dsml_leaks": 0
+      },
+      "json": {
+        "median_tps": 154.4,
+        "mean_tps": 156.1,
+        "runs_tps": [
+          145.54,
+          168.25,
+          154.44
+        ],
+        "median_ttft_ms": 188.8,
+        "avg_comp_tokens": 1334.7,
+        "dsml_leaks": 0,
+        "valid_json": "3/3"
+      },
+      "agentic": {
+        "median_tps": 156.2,
+        "mean_tps": 155.6,
+        "runs_tps": [
+          156.18,
+          147.34,
+          163.22
+        ],
+        "median_ttft_ms": 199.8,
+        "avg_comp_tokens": 116,
+        "dsml_leaks": 0,
+        "valid_tool_calls": "3/3",
+        "avg_cached_tokens": 6711.0,
+        "avg_prompt_tokens": 6897
+      }
+    },
+    "low": {
+      "prose": {
+        "median_tps": 81.3,
+        "mean_tps": 82.8,
+        "runs_tps": [
+          81.15,
+          86.02,
+          81.3
+        ],
+        "median_ttft_ms": 161.8,
+        "avg_comp_tokens": 1481.7,
+        "dsml_leaks": 0
+      },
+      "code": {
+        "median_tps": 158.7,
+        "mean_tps": 160.9,
+        "runs_tps": [
+          158.67,
+          147.36,
+          176.55
+        ],
+        "median_ttft_ms": 168.0,
+        "avg_comp_tokens": 4120,
+        "dsml_leaks": 0
+      },
+      "chat": {
+        "median_tps": 103.6,
+        "mean_tps": 101.9,
+        "runs_tps": [
+          103.6,
+          107.35,
+          94.76
+        ],
+        "median_ttft_ms": 206.1,
+        "avg_comp_tokens": 3019.3,
+        "dsml_leaks": 0
+      },
+      "json": {
+        "median_tps": 156.3,
+        "mean_tps": 149.1,
+        "runs_tps": [
+          133.01,
+          157.88,
+          156.29
+        ],
+        "median_ttft_ms": 196.8,
+        "avg_comp_tokens": 1877,
+        "dsml_leaks": 0,
+        "valid_json": "3/3"
+      },
+      "agentic": {
+        "median_tps": 139.5,
+        "mean_tps": 143.3,
+        "runs_tps": [
+          152.25,
+          139.52,
+          138.26
+        ],
+        "median_ttft_ms": 204.0,
+        "avg_comp_tokens": 900.7,
+        "dsml_leaks": 0,
+        "valid_tool_calls": "3/3",
+        "avg_cached_tokens": 4489.0,
+        "avg_prompt_tokens": 6922
+      }
+    },
+    "max": {
+      "prose": {
+        "median_tps": 85.7,
+        "mean_tps": 84.5,
+        "runs_tps": [
+          78.03,
+          89.68,
+          85.67
+        ],
+        "median_ttft_ms": 163.2,
+        "avg_comp_tokens": 3332.7,
+        "dsml_leaks": 0
+      },
+      "code": {
+        "median_tps": 138.6,
+        "mean_tps": 138.0,
+        "runs_tps": [
+          140.08,
+          135.26,
+          138.59
+        ],
+        "median_ttft_ms": 168.5,
+        "avg_comp_tokens": 7286,
+        "dsml_leaks": 0
+      },
+      "chat": {
+        "median_tps": 105.4,
+        "mean_tps": 101.6,
+        "runs_tps": [
+          105.98,
+          105.39,
+          93.53
+        ],
+        "median_ttft_ms": 204.0,
+        "avg_comp_tokens": 4858.3,
+        "dsml_leaks": 0
+      },
+      "json": {
+        "median_tps": 145.0,
+        "mean_tps": 146.7,
+        "runs_tps": [
+          132.89,
+          145.04,
+          162.2
+        ],
+        "median_ttft_ms": 197.2,
+        "avg_comp_tokens": 2199,
+        "dsml_leaks": 0,
+        "valid_json": "3/3"
+      },
+      "agentic": {
+        "median_tps": 141.9,
+        "mean_tps": 141.4,
+        "runs_tps": [
+          136.51,
+          141.95,
+          145.78
+        ],
+        "median_ttft_ms": 204.4,
+        "avg_comp_tokens": 196.7,
+        "dsml_leaks": 0,
+        "valid_tool_calls": "3/3",
+        "avg_cached_tokens": 4489.0,
+        "avg_prompt_tokens": 6922
+      }
+    }
+  }
+}
