@@ -48,6 +48,7 @@ DEFAULT_HOT_PATTERNS = [
     "k_gemv_fp8",
     "k_gemv_fp4w",
     "k_gemv_mxf4",
+    "k_gemm16",
     "k_gemm_mxf4",
     "k_gemm_fp4w",
     "k_moe_up",
@@ -130,6 +131,133 @@ class TmaFenceHazard:
     arrive_count: int
     fence_count: int
     sample_op: str
+
+
+@dataclass
+class OccupancyRegRule:
+    rule_id: str
+    pattern: re.Pattern[str]
+    max_regs: int
+    max_stack: int
+    rationale: str
+
+
+@dataclass
+class OccupancyHazard:
+    target: str
+    rule_id: str
+    short_name: str
+    reg: int
+    max_regs: int
+    stack: int
+    max_stack: int
+    rationale: str
+
+
+# Wave 3 sm_121a register-ceiling guards for k_gemm16 / k_moe_down_p (prevents Wave 2 register-cliff regressions).
+# Ordered from most specific to most general; first matching rule applies to each kernel.
+OCCUPANCY_REG_RULES: list[OccupancyRegRule] = [
+    OccupancyRegRule(
+        "k_gemm16_128x128_widen_2cta",
+        re.compile(r"\bk_gemm16<128,\s*128,\s*64,\s*32,\s*3,\s*true>"),
+        128,
+        0,
+        "256-thd FP8->BF16 GEMM must stay <=128 regs for 2 CTAs/SM (Wave 2 champ: 124)",
+    ),
+    OccupancyRegRule(
+        "k_gemm16_64x64_widen_4cta",
+        re.compile(r"\bk_gemm16<64,\s*64,\s*32,\s*32,\s*4,\s*true>"),
+        128,
+        0,
+        "128-thd FP8->BF16 GEMM must stay <=128 regs for 4 CTAs/SM (Wave 2 champ: 108)",
+    ),
+    OccupancyRegRule(
+        "k_gemm16_small_tiles",
+        re.compile(r"\bk_gemm16<(?:16,\s*16|32,\s*32|32,\s*64),"),
+        128,
+        0,
+        "Small-tile k_gemm16 must stay <=128 regs (Wave 2 champ: 76..114)",
+    ),
+    OccupancyRegRule(
+        "k_gemm16_128thd_3cta",
+        re.compile(
+            r"\b(?:k_gemm16<64,\s*64,\s*32,\s*32,\s*4,\s*false>|"
+            r"k_gemm16<128,\s*64,\s*64,\s*32,\s*3,\s*(?:true|false)>|"
+            r"k_gemm16_1cta<128,\s*32,\s*32,\s*32,\s*3,\s*false>)"
+        ),
+        168,
+        0,
+        "128-thd k_gemm16/1cta must stay <=168 regs and 0 stack (Wave 2 champ: 145..168)",
+    ),
+    OccupancyRegRule(
+        "k_gemm16_128x128_bf16",
+        re.compile(r"\bk_gemm16<128,\s*128,\s*64,\s*32,\s*3,\s*false>"),
+        200,
+        0,
+        "256-thd BF16 k_gemm16<128,128> must stay <=200 regs and 0 stack (Wave 2 champ: 170)",
+    ),
+    OccupancyRegRule(
+        "k_gemm16_128x256_widen",
+        re.compile(r"\bk_gemm16<128,\s*256,\s*64,\s*64,\s*3,\s*true>"),
+        255,
+        0,
+        "256-thd wide k_gemm16<128,256> must stay <=255 regs and 0 stack (Wave 2 champ: 234)",
+    ),
+    OccupancyRegRule(
+        "k_moe_down_p16_4cta",
+        re.compile(r"\bk_moe_down_p16<"),
+        128,
+        0,
+        "128-thd TR=16 k_moe_down_p16 must stay <=128 regs for 4 CTAs/SM (Wave 2 champ: 112..124)",
+    ),
+    OccupancyRegRule(
+        "k_moe_down_p32_4cta",
+        re.compile(r"\bk_moe_down_p<[^<>]+,\s*32>"),
+        128,
+        0,
+        "128-thd TR=32 k_moe_down_p must stay <=128 regs for 4 CTAs/SM (Wave 2 champ: 114..128)",
+    ),
+    OccupancyRegRule(
+        "k_moe_down_p64_2cta",
+        re.compile(r"\bk_moe_down_p<[^<>]+,\s*64>"),
+        192,
+        0,
+        "128-thd TR=64 k_moe_down_p must stay <=192 regs and 0 stack (Wave 2 champ: 170..180)",
+    ),
+    OccupancyRegRule(
+        "k_gemm16_or_moe_down_p_fallback",
+        re.compile(r"\b(?:k_gemm16(?:_1cta)?|k_moe_down_p(?:16)?)\b"),
+        255,
+        0,
+        "Any k_gemm16/k_moe_down_p variant must stay <=255 regs and 0 stack",
+    ),
+]
+
+
+def check_occupancy_ceilings(kernels: list[KernelRes]) -> tuple[int, list[OccupancyHazard]]:
+    """Enforce sm_121a register ceilings on k_gemm16 and k_moe_down_p variants."""
+    checked = 0
+    hazards: list[OccupancyHazard] = []
+    for k in kernels:
+        name = k.short_name or k.demangled
+        for rule in OCCUPANCY_REG_RULES:
+            if rule.pattern.search(name):
+                checked += 1
+                if k.reg > rule.max_regs or k.stack > rule.max_stack:
+                    hazards.append(
+                        OccupancyHazard(
+                            target=k.target,
+                            rule_id=rule.rule_id,
+                            short_name=k.short_name,
+                            reg=k.reg,
+                            max_regs=rule.max_regs,
+                            stack=k.stack,
+                            max_stack=rule.max_stack,
+                            rationale=rule.rationale,
+                        )
+                    )
+                break
+    return checked, hazards
 
 
 @dataclass
@@ -736,9 +864,38 @@ Resource usage:
     assert pstats.ptx_entries_with_bulk_and_mbar == 2
     assert len(phaz) == 1 and phaz[0].function == "k_ptx_bad", f"unexpected PTX hazards: {phaz}"
 
+    occ_samples = [
+        KernelRes("t.o", "sm_121a", "prefill.cu", "m1", "dsk::k_gemm16<128, 128, 64, 32, 3, true>(G16Args)",
+                  "dsk::k_gemm16<128, 128, 64, 32, 3, true>", 124, 0, 0, 1024, True, "k_gemm16"),
+        KernelRes("t.o", "sm_121a", "prefill.cu", "m2", "dsk::k_gemm16<128, 128, 64, 32, 3, true>(G16Args)",
+                  "dsk::k_gemm16<128, 128, 64, 32, 3, true>", 130, 0, 0, 1024, True, "k_gemm16"),
+        KernelRes("t.o", "sm_121a", "prefill.cu", "m3", "dsk::k_moe_down_p<false, true, true, 32>(MoePArgs)",
+                  "dsk::k_moe_down_p<false, true, true, 32>", 128, 0, 0, 20096, True, "k_moe_down"),
+        KernelRes("t.o", "sm_121a", "prefill.cu", "m4", "dsk::k_moe_down_p<false, true, true, 32>(MoePArgs)",
+                  "dsk::k_moe_down_p<false, true, true, 32>", 136, 0, 0, 20096, True, "k_moe_down"),
+        KernelRes("t.o", "sm_121a", "prefill.cu", "m5", "dsk::k_moe_down_p16<true, true, true>(MoePArgs)",
+                  "dsk::k_moe_down_p16<true, true, true>", 124, 0, 0, 10624, True, "k_moe_down"),
+        KernelRes("t.o", "sm_121a", "prefill.cu", "m6", "dsk::k_moe_down_p16<true, true, true>(MoePArgs)",
+                  "dsk::k_moe_down_p16<true, true, true>", 132, 0, 0, 10624, True, "k_moe_down"),
+        KernelRes("t.o", "sm_121a", "prefill.cu", "m7", "dsk::k_moe_down_p<true, false, true, 64>(MoePArgs)",
+                  "dsk::k_moe_down_p<true, false, true, 64>", 180, 0, 0, 39424, True, "k_moe_down"),
+        KernelRes("t.o", "sm_121a", "prefill.cu", "m8", "dsk::k_moe_down_p<true, false, true, 64>(MoePArgs)",
+                  "dsk::k_moe_down_p<true, false, true, 64>", 200, 0, 0, 39424, True, "k_moe_down"),
+    ]
+    occ_n, occ_haz = check_occupancy_ceilings(occ_samples)
+    assert occ_n == 8, f"expected 8 occupancy-guarded kernels, got {occ_n}"
+    assert len(occ_haz) == 4, f"expected 4 occupancy violations, got {len(occ_haz)}: {occ_haz}"
+    assert [h.rule_id for h in occ_haz] == [
+        "k_gemm16_128x128_widen_2cta",
+        "k_moe_down_p32_4cta",
+        "k_moe_down_p16_4cta",
+        "k_moe_down_p64_2cta",
+    ]
+
     print(
         "SELF-TEST PASS: resource parser, hot-kernel matcher, LOCAL/STACK flags, "
-        "odd-UR LDGSTS detector, and SASS/PTX TMA async-proxy fence verifier all verified."
+        "odd-UR LDGSTS detector, SASS/PTX TMA async-proxy fence verifier, and "
+        "k_gemm16/k_moe_down_p occupancy register-ceiling guard all verified."
     )
     return 0
 
@@ -803,6 +960,7 @@ def main() -> int:
     ap.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 4), help="Parallel cuobjdump worker count")
     ap.add_argument("--strict-all-stack", action="store_true", help="Fail if ANY kernel (hot or cold) has STACK > 0")
     ap.add_argument("--allow-hot-stack", action="store_true", help="Report hot STACK > 0 without failing exit code")
+    ap.add_argument("--no-occupancy-gate", action="store_true", help="Report k_gemm16/k_moe_down_p reg-ceiling violations without failing")
     ap.add_argument("--report-only", action="store_true", help="Always exit 0 after printing scorecard")
     ap.add_argument("--json", default="", help="Write full JSON scorecard to path")
     ap.add_argument("--compare", default="", help="Compare against a baseline JSON scorecard")
@@ -871,6 +1029,7 @@ def main() -> int:
     hot_local_bad = [k for k in hot_kernels if k.local > 0]
     hot_stack_bad = [k for k in hot_kernels if k.stack > 0]
     all_stack_bad = sorted([k for k in all_kernels if k.stack > 0], key=lambda x: (-x.stack, -x.reg, x.short_name))
+    occ_checked, occ_hazards = check_occupancy_ceilings(all_kernels)
 
     summary = {
         "targets_scanned": len(files),
@@ -892,6 +1051,8 @@ def main() -> int:
         "odd_ur_ldgsts_hazards": len(all_ldgsts_hazards),
         "tma_stats": asdict(total_tma),
         "tma_fence_hazards": len(all_tma_hazards),
+        "occupancy_guarded_kernels": occ_checked,
+        "occupancy_reg_hazards": len(occ_hazards),
     }
 
     print("================================================================================")
@@ -928,6 +1089,10 @@ def main() -> int:
             f"bulk+mbar_entries={total_tma.ptx_entries_with_bulk_and_mbar}"
         )
     print(f"  TMA async-fence hazards  : {summary['tma_fence_hazards']} [GATE: == 0]")
+    print(
+        f"  Occupancy reg ceilings   : {summary['occupancy_guarded_kernels']} k_gemm16/k_moe_down_p kernels, "
+        f"{summary['occupancy_reg_hazards']} violations [GATE: == 0]"
+    )
 
     if local_bad:
         print_table("VIOLATION: LOCAL > 0 KERNELS", local_bad)
@@ -942,6 +1107,14 @@ def main() -> int:
         print(f"\n=== VIOLATION: ODD-UR LDGSTS HAZARDS ({len(all_ldgsts_hazards)}) ===")
         for h in all_ldgsts_hazards[:50]:
             print(f"  {h.short_name} [{h.ur_reg}]: {h.line}")
+
+    if occ_hazards:
+        print(f"\n=== VIOLATION: OCCUPANCY REGISTER-CEILING REGRESSIONS ({len(occ_hazards)}) ===")
+        for h in occ_hazards[:50]:
+            print(
+                f"  [{h.rule_id}] {h.short_name}: REG={h.reg} (ceiling {h.max_regs}), "
+                f"STACK={h.stack} (ceiling {h.max_stack}) | {h.rationale}"
+            )
 
     if all_tma_hazards:
         print(f"\n=== VIOLATION: TMA / ASYNC-BULK FENCE HAZARDS ({len(all_tma_hazards)}) ===")
@@ -963,6 +1136,8 @@ def main() -> int:
         gate_fail_reasons.append(f"{len(all_tma_hazards)} TMA/async-bulk missing-fence hazards")
     if hot_stack_bad and not args.allow_hot_stack:
         gate_fail_reasons.append(f"{len(hot_stack_bad)} hot kernels with STACK > 0")
+    if occ_hazards and not args.no_occupancy_gate:
+        gate_fail_reasons.append(f"{len(occ_hazards)} k_gemm16/k_moe_down_p occupancy reg-ceiling regressions")
     if args.strict_all_stack and all_stack_bad:
         gate_fail_reasons.append(f"{len(all_stack_bad)} total kernels with STACK > 0 (--strict-all-stack)")
 
@@ -975,7 +1150,10 @@ def main() -> int:
                 f"{len(hot_stack_bad)} hot STACK > 0 allowed by --allow-hot-stack)"
             )
         else:
-            print("GATE VERDICT: PASS (0 LOCAL spills, 0 hot STACK spills, 0 odd-UR LDGSTS, 0 TMA-fence hazards)")
+            print(
+                "GATE VERDICT: PASS (0 LOCAL spills, 0 hot STACK spills, 0 odd-UR LDGSTS, "
+                "0 TMA-fence hazards, 0 k_gemm16/k_moe_down_p occupancy regressions)"
+            )
     else:
         print("GATE VERDICT: FAIL -> " + "; ".join(gate_fail_reasons))
     print("================================================================================")
@@ -990,6 +1168,7 @@ def main() -> int:
             "summary": summary,
             "odd_ur_hazards": [asdict(h) for h in all_ldgsts_hazards],
             "tma_fence_hazards": [asdict(h) for h in all_tma_hazards],
+            "occupancy_hazards": [asdict(h) for h in occ_hazards],
             "kernels": [asdict(k) for k in all_kernels],
         }
         out_p.write_text(json.dumps(payload, indent=2), encoding="utf-8")

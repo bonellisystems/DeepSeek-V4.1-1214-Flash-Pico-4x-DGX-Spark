@@ -1,0 +1,4103 @@
+{
+  "pass": false,
+  "seed": 20261217,
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "max_slots": 224,
+  "oea_think_exact": true,
+  "timeout_s": 600.0,
+  "tiers": [
+    1,
+    17,
+    33,
+    68,
+    101,
+    126,
+    180,
+    224
+  ],
+  "max_ctx_tier": "128k",
+  "phase_a": {
+    "pass": false,
+    "mode": "OEA+THINK_EXACT=7 (min_rows=9)",
+    "oea_think_exact": true,
+    "concurrencies": [
+      3,
+      17,
+      33,
+      60,
+      68,
+      84,
+      101,
+      120,
+      126,
+      137,
+      160,
+      180,
+      224
+    ],
+    "total_checked": 1319,
+    "total_diffs": 284,
+    "think_checked": 497,
+    "think_diffs": 284,
+    "dsml_checked": 323,
+    "dsml_diffs": 0,
+    "prose_oea_drift": 1,
+    "replays_saved": 30,
+    "ttft": {
+      "count": 662,
+      "p50_ms": 2605.55,
+      "p95_ms": 4845.21,
+      "p99_ms": 5129.93,
+      "max_ms": 5134.28
+    },
+    "itl": {
+      "count": 14804,
+      "p50_ms": 0.01,
+      "p95_ms": 240.28,
+      "p99_ms": 414.99,
+      "max_ms": 1012.05
+    },
+    "max_ttft_ms": 5134.28,
+    "max_itl_ms": 1012.05,
+    "budget_gate": {
+      "pass": true,
+      "total_probes": 9,
+      "failed_probes": 0,
+      "failures": [],
+      "probes": {
+        "budget_oai_nostream_16": {
+          "name": "budget_oai_nostream_16",
+          "kind": "valid_budget",
+          "ok": true,
+          "status": 200,
+          "reason": "",
+          "budget_tokens": 16,
+          "reasoning_tokens": 16,
+          "completion_tokens": 71,
+          "reasoning_chars": 53,
+          "reasoning_words": 9,
+          "content_preview": "The integer pairs satisfying \\(x^2+y^2=z^2\\) are:\n\\[\n(3,4),\\ (6,8).\n\\]\nThese are the only Pythagorea"
+        },
+        "budget_oai_stream_32": {
+          "name": "budget_oai_stream_32",
+          "kind": "valid_budget",
+          "ok": true,
+          "status": 200,
+          "reason": "",
+          "budget_tokens": 32,
+          "reasoning_tokens": 32,
+          "completion_tokens": 139,
+          "reasoning_chars": 113,
+          "reasoning_words": 18,
+          "content_preview": "We need \\(x^2+y^2=z^2\\) with \\(1\\le x\\le y\\le10\\). Checking Pythagorean triples/scaled triples in ra"
+        },
+        "budget_oai_nostream_96_mono": {
+          "name": "budget_oai_nostream_96_mono",
+          "kind": "valid_budget",
+          "ok": true,
+          "status": 200,
+          "reason": "",
+          "budget_tokens": 96,
+          "reasoning_tokens": 96,
+          "completion_tokens": 165,
+          "reasoning_chars": 326,
+          "reasoning_words": 48,
+          "content_preview": "The valid pairs are:\n- (3, 4): \\(3^2+4^2=5^2\\)\n- (6, 8): \\(6^2+8^2=10^2\\)\n\nNo other pairs with \\(1\\l"
+        },
+        "budget_anth_nostream_16": {
+          "name": "budget_anth_nostream_16",
+          "kind": "valid_budget",
+          "ok": true,
+          "status": 200,
+          "reason": "",
+          "budget_tokens": 16,
+          "reasoning_tokens": null,
+          "completion_tokens": 71,
+          "reasoning_chars": 53,
+          "reasoning_words": 9,
+          "content_preview": "The integer pairs satisfying \\(x^2+y^2=z^2\\) are:\n\\[\n(3,4),\\ (6,8).\n\\]\nThese are the only Pythagorea"
+        },
+        "budget_anth_stream_32": {
+          "name": "budget_anth_stream_32",
+          "kind": "valid_budget",
+          "ok": true,
+          "status": 200,
+          "reason": "",
+          "budget_tokens": 32,
+          "reasoning_tokens": null,
+          "completion_tokens": 139,
+          "reasoning_chars": 113,
+          "reasoning_words": 18,
+          "content_preview": "We need \\(x^2+y^2=z^2\\) with \\(1\\le x\\le y\\le10\\). Checking Pythagorean triples/scaled triples in ra"
+        },
+        "budget_invalid_oai_neg": {
+          "name": "budget_invalid_oai_neg",
+          "kind": "invalid_budget",
+          "ok": true,
+          "status": 400,
+          "reason": ""
+        },
+        "budget_invalid_oai_str": {
+          "name": "budget_invalid_oai_str",
+          "kind": "invalid_budget",
+          "ok": true,
+          "status": 400,
+          "reason": ""
+        },
+        "budget_invalid_anth_neg": {
+          "name": "budget_invalid_anth_neg",
+          "kind": "invalid_budget",
+          "ok": true,
+          "status": 400,
+          "reason": ""
+        },
+        "budget_invalid_anth_float": {
+          "name": "budget_invalid_anth_float",
+          "kind": "invalid_budget",
+          "ok": true,
+          "status": 400,
+          "reason": ""
+        }
+      },
+      "ttft": {
+        "count": 2,
+        "p50_ms": 64.0,
+        "p95_ms": 65.46,
+        "p99_ms": 65.46,
+        "max_ms": 65.46
+      },
+      "itl": {
+        "count": 272,
+        "p50_ms": 0.01,
+        "p95_ms": 31.51,
+        "p99_ms": 34.83,
+        "max_ms": 83.61
+      },
+      "max_ttft_ms": 65.46,
+      "max_itl_ms": 83.61
+    },
+    "references": {
+      "oai_math_greedy_nostream": {
+        "probe_class": "prose",
+        "sha256": "2c769588ed37a2d57da2524f5d60920ea506028257855d83b6a7912196375b6a",
+        "content": "400",
+        "reasoning_len": 0,
+        "tool_calls": []
+      },
+      "oai_engram_heavy_greedy_stream": {
+        "probe_class": "prose",
+        "sha256": "29a58717a4f30a0f14e35c3c53cb60ca2b4014b162f186caa0a488c826b2b2a5",
+        "content": "Newton, Kepler, Noether, Maxwell",
+        "reasoning_len": 0,
+        "tool_calls": []
+      },
+      "oai_think_greedy_nostream": {
+        "probe_class": "think",
+        "sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+        "content": "kraps",
+        "reasoning_len": 78,
+        "tool_calls": []
+      },
+      "oai_think_budget_greedy_stream": {
+        "probe_class": "think",
+        "sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+        "content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+        "reasoning_len": 87,
+        "tool_calls": []
+      },
+      "anth_think_budget_greedy_nostream": {
+        "probe_class": "think",
+        "sha256": "ed6274e947379c43744030291c77ed2bd7f42684d3e90fc6d0ce45b98ec70432",
+        "content": "13",
+        "reasoning_len": 40,
+        "tool_calls": []
+      },
+      "oai_tool_greedy_stream": {
+        "probe_class": "dsml_tool",
+        "sha256": "5a27cead682aeea01d5c56cd65c86884b35efd7158f49ce43bca967533df730f",
+        "content": "",
+        "reasoning_len": 0,
+        "tool_calls": [
+          {
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Tokyo\",\"unit\":\"celsius\"}"
+          }
+        ]
+      },
+      "anth_chat_greedy_nostream": {
+        "probe_class": "prose",
+        "sha256": "c65f8ca17a7b9792181d0daed3fb7cc19eaec86dde05a2c268134cb0f5e09584",
+        "content": "2, 3, 5, 7, 11, 13",
+        "reasoning_len": 0,
+        "tool_calls": []
+      },
+      "anth_tool_greedy_stream": {
+        "probe_class": "dsml_tool",
+        "sha256": "f574c3a6ed88ef03cae4a6df3507aeb4b022916f9e6332a2f56183579a2a4f6d",
+        "content": "",
+        "reasoning_len": 0,
+        "tool_calls": [
+          {
+            "name": "calc_sum",
+            "arguments": "{\"a\":19,\"b\":23}"
+          }
+        ]
+      }
+    },
+    "per_concurrency": [
+      {
+        "concurrency": 3,
+        "strict_all_probes": true,
+        "checked": 9,
+        "exact": 7,
+        "diffs": 2,
+        "think_checked": 3,
+        "think_diffs": 2,
+        "dsml_checked": 2,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 1.93,
+        "ttft": {
+          "count": 4,
+          "p50_ms": 189.05,
+          "p95_ms": 401.25,
+          "p99_ms": 401.25,
+          "max_ms": 401.25
+        },
+        "itl": {
+          "count": 88,
+          "p50_ms": 0.01,
+          "p95_ms": 59.57,
+          "p99_ms": 139.31,
+          "max_ms": 139.31
+        },
+        "max_ttft_ms": 401.25,
+        "max_itl_ms": 139.31,
+        "sample_diffs": [
+          {
+            "concurrency": 3,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "879ef1446dac54b3be8ebc76b2568b1746c3e368caf3b5fe6dcac146d28f9eb9",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 3,
+            "slot_idx": 3,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "af5a3f6468b65815f433416a4046e86bd315388e2e0796c2045c5166a77e2ab5",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= 17 × 20 − 17 × 1  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step final integer. Need be concise. 17*19 = 17*(20-1)=340-17=323.",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 17,
+        "strict_all_probes": false,
+        "checked": 17,
+        "exact": 15,
+        "diffs": 2,
+        "think_checked": 6,
+        "think_diffs": 2,
+        "dsml_checked": 4,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 1.9,
+        "ttft": {
+          "count": 8,
+          "p50_ms": 571.4,
+          "p95_ms": 938.96,
+          "p99_ms": 938.96,
+          "max_ms": 938.96
+        },
+        "itl": {
+          "count": 180,
+          "p50_ms": 0.01,
+          "p95_ms": 104.16,
+          "p99_ms": 203.61,
+          "max_ms": 203.72
+        },
+        "max_ttft_ms": 938.96,
+        "max_itl_ms": 203.72,
+        "sample_diffs": [
+          {
+            "concurrency": 17,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "6b96db92845f8bbbd46508d5fc142d49f69941f6671fc21f12adfa993ce6fe2f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. 'spark' reversed = 'kraps'. Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 17,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "6b96db92845f8bbbd46508d5fc142d49f69941f6671fc21f12adfa993ce6fe2f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. 'spark' reversed = 'kraps'. Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 33,
+        "strict_all_probes": false,
+        "checked": 33,
+        "exact": 29,
+        "diffs": 4,
+        "think_checked": 12,
+        "think_diffs": 4,
+        "dsml_checked": 8,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 2.34,
+        "ttft": {
+          "count": 16,
+          "p50_ms": 808.97,
+          "p95_ms": 1145.54,
+          "p99_ms": 1145.54,
+          "max_ms": 1145.54
+        },
+        "itl": {
+          "count": 360,
+          "p50_ms": 0.01,
+          "p95_ms": 123.3,
+          "p99_ms": 228.79,
+          "max_ms": 228.99
+        },
+        "max_ttft_ms": 1145.54,
+        "max_itl_ms": 228.99,
+        "sample_diffs": [
+          {
+            "concurrency": 33,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "6b96db92845f8bbbd46508d5fc142d49f69941f6671fc21f12adfa993ce6fe2f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. 'spark' reversed = 'kraps'. Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 33,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "6b96db92845f8bbbd46508d5fc142d49f69941f6671fc21f12adfa993ce6fe2f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. 'spark' reversed = 'kraps'. Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 33,
+            "slot_idx": 18,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "6b96db92845f8bbbd46508d5fc142d49f69941f6671fc21f12adfa993ce6fe2f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. 'spark' reversed = 'kraps'. Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 33,
+            "slot_idx": 26,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "6b96db92845f8bbbd46508d5fc142d49f69941f6671fc21f12adfa993ce6fe2f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. 'spark' reversed = 'kraps'. Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 60,
+        "strict_all_probes": false,
+        "checked": 60,
+        "exact": 51,
+        "diffs": 9,
+        "think_checked": 23,
+        "think_diffs": 9,
+        "dsml_checked": 14,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 3.16,
+        "ttft": {
+          "count": 30,
+          "p50_ms": 1132.7,
+          "p95_ms": 1561.21,
+          "p99_ms": 1561.25,
+          "max_ms": 1561.25
+        },
+        "itl": {
+          "count": 710,
+          "p50_ms": 0.01,
+          "p95_ms": 161.18,
+          "p99_ms": 324.29,
+          "max_ms": 324.51
+        },
+        "max_ttft_ms": 1561.25,
+        "max_itl_ms": 324.51,
+        "sample_diffs": [
+          {
+            "concurrency": 60,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "741c68cc8fa6b9b9cfad9200259af2b394fc476cfc0cc422fd0684dfba05449f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed = kraps. Need comply.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 60,
+            "slot_idx": 3,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "b712baaf8f724b34994a5fd27ef75f1269cfc090ea6658cb68980ea629a1e1aa",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need be concise. 17*19 = 17*(20-1)=340-",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 60,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 60,
+            "slot_idx": 18,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 60,
+            "slot_idx": 26,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 60,
+            "slot_idx": 34,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "470fb0bcc20f4f154194d25b6f31c48f7084ccd4c914a37acfe97bd49c828e54",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 60,
+            "slot_idx": 42,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "470fb0bcc20f4f154194d25b6f31c48f7084ccd4c914a37acfe97bd49c828e54",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 60,
+            "slot_idx": 50,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "470fb0bcc20f4f154194d25b6f31c48f7084ccd4c914a37acfe97bd49c828e54",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 68,
+        "strict_all_probes": false,
+        "checked": 68,
+        "exact": 58,
+        "diffs": 10,
+        "think_checked": 26,
+        "think_diffs": 10,
+        "dsml_checked": 16,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 3.31,
+        "ttft": {
+          "count": 34,
+          "p50_ms": 1219.36,
+          "p95_ms": 1813.54,
+          "p99_ms": 1813.82,
+          "max_ms": 1813.82
+        },
+        "itl": {
+          "count": 800,
+          "p50_ms": 0.01,
+          "p95_ms": 160.09,
+          "p99_ms": 242.06,
+          "max_ms": 307.75
+        },
+        "max_ttft_ms": 1813.82,
+        "max_itl_ms": 307.75,
+        "sample_diffs": [
+          {
+            "concurrency": 68,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 68,
+            "slot_idx": 3,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "b712baaf8f724b34994a5fd27ef75f1269cfc090ea6658cb68980ea629a1e1aa",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need be concise. 17*19 = 17*(20-1)=340-",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 68,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 68,
+            "slot_idx": 18,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 68,
+            "slot_idx": 26,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 68,
+            "slot_idx": 34,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 68,
+            "slot_idx": 42,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 68,
+            "slot_idx": 50,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 84,
+        "strict_all_probes": false,
+        "checked": 84,
+        "exact": 73,
+        "diffs": 11,
+        "think_checked": 32,
+        "think_diffs": 11,
+        "dsml_checked": 20,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 3.81,
+        "ttft": {
+          "count": 42,
+          "p50_ms": 1451.03,
+          "p95_ms": 2063.56,
+          "p99_ms": 2064.27,
+          "max_ms": 2064.27
+        },
+        "itl": {
+          "count": 980,
+          "p50_ms": 0.01,
+          "p95_ms": 164.17,
+          "p99_ms": 297.47,
+          "max_ms": 299.58
+        },
+        "max_ttft_ms": 2064.27,
+        "max_itl_ms": 299.58,
+        "sample_diffs": [
+          {
+            "concurrency": 84,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 84,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 84,
+            "slot_idx": 18,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 84,
+            "slot_idx": 26,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 84,
+            "slot_idx": 34,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 84,
+            "slot_idx": 42,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 84,
+            "slot_idx": 50,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 84,
+            "slot_idx": 58,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 101,
+        "strict_all_probes": false,
+        "checked": 101,
+        "exact": 75,
+        "diffs": 26,
+        "think_checked": 39,
+        "think_diffs": 26,
+        "dsml_checked": 24,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 4.29,
+        "ttft": {
+          "count": 50,
+          "p50_ms": 1626.68,
+          "p95_ms": 2329.4,
+          "p99_ms": 2330.09,
+          "max_ms": 2330.09
+        },
+        "itl": {
+          "count": 1160,
+          "p50_ms": 0.01,
+          "p95_ms": 196.07,
+          "p99_ms": 364.64,
+          "max_ms": 365.83
+        },
+        "max_ttft_ms": 2330.09,
+        "max_itl_ms": 365.83,
+        "sample_diffs": [
+          {
+            "concurrency": 101,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "82379d9ab7f272626e48eadae04a820f7c82e59e8b7c3568178f9793216960bf",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. 'spark' reversed = 'kraps'. Need comply.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 101,
+            "slot_idx": 3,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "b712baaf8f724b34994a5fd27ef75f1269cfc090ea6658cb68980ea629a1e1aa",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need be concise. 17*19 = 17*(20-1)=340-",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 101,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 101,
+            "slot_idx": 18,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "ba735cd33926d712067f916c17906644e0f45133b8994feb2ef141c634357735",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need just that.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 101,
+            "slot_idx": 19,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "aced4a364e374826807d2158207fb4951df4b334b07ded852da06be73e66588b",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step. Need final integer. 17*19 = 323. Show maybe 17*(20-1)=340-17",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 101,
+            "slot_idx": 20,
+            "probe": "anth_think_budget_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "ed6274e947379c43744030291c77ed2bd7f42684d3e90fc6d0ce45b98ec70432",
+            "got_sha256": "b88610ac6055856843ca8380860603e06355b8cf8cbfabc842cc601276b20115",
+            "expected_content": "13",
+            "got_content": "13",
+            "expected_reasoning": "We need answer only integer. sqrt169=13.",
+            "got_reasoning": "We need answer only integer. sqrt 169 = 13.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 101,
+            "slot_idx": 26,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "741c68cc8fa6b9b9cfad9200259af2b394fc476cfc0cc422fd0684dfba05449f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed = kraps. Need comply.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 101,
+            "slot_idx": 27,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "b712baaf8f724b34994a5fd27ef75f1269cfc090ea6658cb68980ea629a1e1aa",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need be concise. 17*19 = 17*(20-1)=340-",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 120,
+        "strict_all_probes": false,
+        "checked": 120,
+        "exact": 94,
+        "diffs": 26,
+        "think_checked": 45,
+        "think_diffs": 26,
+        "dsml_checked": 30,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 4.84,
+        "ttft": {
+          "count": 60,
+          "p50_ms": 2052.19,
+          "p95_ms": 2816.76,
+          "p99_ms": 2817.03,
+          "max_ms": 2817.03
+        },
+        "itl": {
+          "count": 1350,
+          "p50_ms": 0.01,
+          "p95_ms": 208.63,
+          "p99_ms": 383.36,
+          "max_ms": 384.31
+        },
+        "max_ttft_ms": 2817.03,
+        "max_itl_ms": 384.31,
+        "sample_diffs": [
+          {
+            "concurrency": 120,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "ba735cd33926d712067f916c17906644e0f45133b8994feb2ef141c634357735",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need just that.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 120,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "ba735cd33926d712067f916c17906644e0f45133b8994feb2ef141c634357735",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need just that.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 120,
+            "slot_idx": 18,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "879ef1446dac54b3be8ebc76b2568b1746c3e368caf3b5fe6dcac146d28f9eb9",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 120,
+            "slot_idx": 19,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "b712baaf8f724b34994a5fd27ef75f1269cfc090ea6658cb68980ea629a1e1aa",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need be concise. 17*19 = 17*(20-1)=340-",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 120,
+            "slot_idx": 26,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "6b96db92845f8bbbd46508d5fc142d49f69941f6671fc21f12adfa993ce6fe2f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. 'spark' reversed = 'kraps'. Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 120,
+            "slot_idx": 27,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "e545702189c96f7c0bfc66fb06751f11c349a2878ad25cbb09fda4fd6e6332ae",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need maybe show 17*(20-1)=340-17=323. Ensure final",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 120,
+            "slot_idx": 34,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "c7cf1a26147f9ae3b19e133da5ebbf3a5bce8b062b6127f6f367dc8b80ef2c4d",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just that.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 120,
+            "slot_idx": 35,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "c27fe7317b4f1b6cd514383d9036e9122f208e0920175229439d0098f3417434",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step. Need be careful maybe simple. 17*19 = 17*(20-1)=340-17=323.",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 126,
+        "strict_all_probes": false,
+        "checked": 126,
+        "exact": 94,
+        "diffs": 32,
+        "think_checked": 48,
+        "think_diffs": 32,
+        "dsml_checked": 31,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 5.19,
+        "ttft": {
+          "count": 63,
+          "p50_ms": 2047.2,
+          "p95_ms": 2837.84,
+          "p99_ms": 2839.28,
+          "max_ms": 2839.28
+        },
+        "itl": {
+          "count": 1437,
+          "p50_ms": 0.01,
+          "p95_ms": 223.34,
+          "p99_ms": 387.25,
+          "max_ms": 388.68
+        },
+        "max_ttft_ms": 2839.28,
+        "max_itl_ms": 388.68,
+        "sample_diffs": [
+          {
+            "concurrency": 126,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "879ef1446dac54b3be8ebc76b2568b1746c3e368caf3b5fe6dcac146d28f9eb9",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 126,
+            "slot_idx": 3,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "e545702189c96f7c0bfc66fb06751f11c349a2878ad25cbb09fda4fd6e6332ae",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need maybe show 17*(20-1)=340-17=323. Ensure final",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 126,
+            "slot_idx": 4,
+            "probe": "anth_think_budget_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "ed6274e947379c43744030291c77ed2bd7f42684d3e90fc6d0ce45b98ec70432",
+            "got_sha256": "b88610ac6055856843ca8380860603e06355b8cf8cbfabc842cc601276b20115",
+            "expected_content": "13",
+            "got_content": "13",
+            "expected_reasoning": "We need answer only integer. sqrt169=13.",
+            "got_reasoning": "We need answer only integer. sqrt 169 = 13.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 126,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "ba735cd33926d712067f916c17906644e0f45133b8994feb2ef141c634357735",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need just that.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 126,
+            "slot_idx": 11,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "c27fe7317b4f1b6cd514383d9036e9122f208e0920175229439d0098f3417434",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step. Need be careful maybe simple. 17*19 = 17*(20-1)=340-17=323.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 126,
+            "slot_idx": 18,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "741c68cc8fa6b9b9cfad9200259af2b394fc476cfc0cc422fd0684dfba05449f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed = kraps. Need comply.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 126,
+            "slot_idx": 19,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "3a4bad00551d9e5a9da5eda278b39fcb04a1d6edd5d25ebb0f330e07cb0dd649",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need concise. 17*19 = 17*(20-1)=340-17",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 126,
+            "slot_idx": 26,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "879ef1446dac54b3be8ebc76b2568b1746c3e368caf3b5fe6dcac146d28f9eb9",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 137,
+        "strict_all_probes": false,
+        "checked": 137,
+        "exact": 107,
+        "diffs": 30,
+        "think_checked": 51,
+        "think_diffs": 30,
+        "dsml_checked": 34,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 5.33,
+        "ttft": {
+          "count": 68,
+          "p50_ms": 2205.26,
+          "p95_ms": 3001.08,
+          "p99_ms": 3001.78,
+          "max_ms": 3001.78
+        },
+        "itl": {
+          "count": 1493,
+          "p50_ms": 0.01,
+          "p95_ms": 228.58,
+          "p99_ms": 591.19,
+          "max_ms": 592.3
+        },
+        "max_ttft_ms": 3001.78,
+        "max_itl_ms": 592.3,
+        "sample_diffs": [
+          {
+            "concurrency": 137,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "ba735cd33926d712067f916c17906644e0f45133b8994feb2ef141c634357735",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need just that.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 137,
+            "slot_idx": 3,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "c27fe7317b4f1b6cd514383d9036e9122f208e0920175229439d0098f3417434",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step. Need be careful maybe simple. 17*19 = 17*(20-1)=340-17=323.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 137,
+            "slot_idx": 4,
+            "probe": "anth_think_budget_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "ed6274e947379c43744030291c77ed2bd7f42684d3e90fc6d0ce45b98ec70432",
+            "got_sha256": "b88610ac6055856843ca8380860603e06355b8cf8cbfabc842cc601276b20115",
+            "expected_content": "13",
+            "got_content": "13",
+            "expected_reasoning": "We need answer only integer. sqrt169=13.",
+            "got_reasoning": "We need answer only integer. sqrt 169 = 13.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 137,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "8520de806c08395a7b34d25abd40554a97022517be5bb8e39e8f7a0f26219127",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need comply.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 137,
+            "slot_idx": 11,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "c27fe7317b4f1b6cd514383d9036e9122f208e0920175229439d0098f3417434",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step. Need be careful maybe simple. 17*19 = 17*(20-1)=340-17=323.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 137,
+            "slot_idx": 18,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "879ef1446dac54b3be8ebc76b2568b1746c3e368caf3b5fe6dcac146d28f9eb9",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 137,
+            "slot_idx": 19,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "9d2044ee6adcb5ae896796bd619d10d0ac6d2a7ff5a9c1a59009dfa10f4431ff",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19 = 17 × (20 − 1) = 340 − 17 = **323**.",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need maybe show 17*(20-1)=340-17=323. Ensure final",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 137,
+            "slot_idx": 34,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 160,
+        "strict_all_probes": false,
+        "checked": 160,
+        "exact": 125,
+        "diffs": 35,
+        "think_checked": 60,
+        "think_diffs": 35,
+        "dsml_checked": 40,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 5.6,
+        "ttft": {
+          "count": 80,
+          "p50_ms": 2516.35,
+          "p95_ms": 3350.23,
+          "p99_ms": 3353.54,
+          "max_ms": 3353.54
+        },
+        "itl": {
+          "count": 1630,
+          "p50_ms": 0.01,
+          "p95_ms": 219.44,
+          "p99_ms": 622.92,
+          "max_ms": 624.86
+        },
+        "max_ttft_ms": 3353.54,
+        "max_itl_ms": 624.86,
+        "sample_diffs": [
+          {
+            "concurrency": 160,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "8520de806c08395a7b34d25abd40554a97022517be5bb8e39e8f7a0f26219127",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need comply.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 160,
+            "slot_idx": 3,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "c27fe7317b4f1b6cd514383d9036e9122f208e0920175229439d0098f3417434",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step. Need be careful maybe simple. 17*19 = 17*(20-1)=340-17=323.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 160,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 160,
+            "slot_idx": 11,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "47ec5b5e9a9b65a00ec9f902db5a2e39fcddb944c1f735d38a615d1183241a89",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need be concise. Could do 17*(20-1)=340-17=323",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 160,
+            "slot_idx": 19,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "117dc7b8ebd8a5376667e98e2398b80db4f95c0667be54d80b07c19070e485ee",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19 = 17 × (20 − 1) = 340 − 17 = **323**.",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need maybe show 17*(20-1)=340-17=323. Concise",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 160,
+            "slot_idx": 20,
+            "probe": "anth_think_budget_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "ed6274e947379c43744030291c77ed2bd7f42684d3e90fc6d0ce45b98ec70432",
+            "got_sha256": "b88610ac6055856843ca8380860603e06355b8cf8cbfabc842cc601276b20115",
+            "expected_content": "13",
+            "got_content": "13",
+            "expected_reasoning": "We need answer only integer. sqrt169=13.",
+            "got_reasoning": "We need answer only integer. sqrt 169 = 13.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 160,
+            "slot_idx": 26,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "879ef1446dac54b3be8ebc76b2568b1746c3e368caf3b5fe6dcac146d28f9eb9",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 160,
+            "slot_idx": 27,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "87f9ee63b6227d3a0f3f0043fe5aa9460e4cac0f2966f078a1f20023c8f5b7d6",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need be concise. 17*19 = 17*(20-1)=340-",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 180,
+        "strict_all_probes": false,
+        "checked": 180,
+        "exact": 136,
+        "diffs": 43,
+        "think_checked": 68,
+        "think_diffs": 43,
+        "dsml_checked": 44,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 1,
+        "wall_s": 6.25,
+        "ttft": {
+          "count": 90,
+          "p50_ms": 2726.22,
+          "p95_ms": 3622.1,
+          "p99_ms": 3624.04,
+          "max_ms": 3624.04
+        },
+        "itl": {
+          "count": 2059,
+          "p50_ms": 0.01,
+          "p95_ms": 238.38,
+          "p99_ms": 663.15,
+          "max_ms": 666.39
+        },
+        "max_ttft_ms": 3624.04,
+        "max_itl_ms": 666.39,
+        "sample_diffs": [
+          {
+            "concurrency": 180,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "ba735cd33926d712067f916c17906644e0f45133b8994feb2ef141c634357735",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need just that.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 180,
+            "slot_idx": 3,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "c27fe7317b4f1b6cd514383d9036e9122f208e0920175229439d0098f3417434",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step. Need be careful maybe simple. 17*19 = 17*(20-1)=340-17=323.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 180,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "218c0ddad2c6f6e0b2ef562e7ded0c32f6f104cb11cab5620c1f9e6eebb872dc",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed k r a p s = \"kraps\". Need just.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 180,
+            "slot_idx": 11,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "e2d4d63479c97f010a818cca4d9b26f5e6b515ed324c9cc48132e23ee099f62f",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step. Need final integer. 17*19 = 17*(20-1)=340-17=323. Need maybe",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 180,
+            "slot_idx": 18,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "4ce398c3553f244b911757690487d42af617c09e90358c601215f6dab0254d96",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer reversed word 'spark' -> 'kraps'. Just reversed word.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 180,
+            "slot_idx": 19,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "b712baaf8f724b34994a5fd27ef75f1269cfc090ea6658cb68980ea629a1e1aa",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need be concise. 17*19 = 17*(20-1)=340-",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 180,
+            "slot_idx": 26,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "ba735cd33926d712067f916c17906644e0f45133b8994feb2ef141c634357735",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need just that.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 180,
+            "slot_idx": 27,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "f99455eb4e4ca16ff871a39c9b2b46191b9afeb421fd2c8187fdefbde8762e0e",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step final integer. Need be careful. 17*19 = 323. Show maybe 17*(20-1)=340",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      },
+      {
+        "concurrency": 224,
+        "strict_all_probes": false,
+        "checked": 224,
+        "exact": 170,
+        "diffs": 54,
+        "think_checked": 84,
+        "think_diffs": 54,
+        "dsml_checked": 56,
+        "dsml_diffs": 0,
+        "prose_oea_drift": 0,
+        "wall_s": 8.11,
+        "ttft": {
+          "count": 112,
+          "p50_ms": 3840.11,
+          "p95_ms": 5131.04,
+          "p99_ms": 5134.27,
+          "max_ms": 5134.28
+        },
+        "itl": {
+          "count": 2466,
+          "p50_ms": 0.01,
+          "p95_ms": 272.57,
+          "p99_ms": 784.71,
+          "max_ms": 1012.05
+        },
+        "max_ttft_ms": 5134.28,
+        "max_itl_ms": 1012.05,
+        "sample_diffs": [
+          {
+            "concurrency": 224,
+            "slot_idx": 2,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "82379d9ab7f272626e48eadae04a820f7c82e59e8b7c3568178f9793216960bf",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. 'spark' reversed = 'kraps'. Need comply.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 224,
+            "slot_idx": 3,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "c27fe7317b4f1b6cd514383d9036e9122f208e0920175229439d0098f3417434",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step. Need be careful maybe simple. 17*19 = 17*(20-1)=340-17=323.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 224,
+            "slot_idx": 10,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "ba735cd33926d712067f916c17906644e0f45133b8994feb2ef141c634357735",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need just that.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 224,
+            "slot_idx": 11,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "f99455eb4e4ca16ff871a39c9b2b46191b9afeb421fd2c8187fdefbde8762e0e",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step final integer. Need be careful. 17*19 = 323. Show maybe 17*(20-1)=340",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 224,
+            "slot_idx": 18,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "741c68cc8fa6b9b9cfad9200259af2b394fc476cfc0cc422fd0684dfba05449f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. spark reversed = kraps. Need comply.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 224,
+            "slot_idx": 19,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "b712baaf8f724b34994a5fd27ef75f1269cfc090ea6658cb68980ea629a1e1aa",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute 17*19 step by step final integer. Need be concise. 17*19 = 17*(20-1)=340-",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 224,
+            "slot_idx": 27,
+            "probe": "oai_think_budget_greedy_stream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "a0c95551f029420ae7f4ed6aac58ab59df70f1458a83958049e81e42f0245b44",
+            "got_sha256": "c27fe7317b4f1b6cd514383d9036e9122f208e0920175229439d0098f3417434",
+            "expected_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "got_content": "17 × 19  \n= 17 × (20 − 1)  \n= (17 × 20) − (17 × 1)  \n= 340 − 17  \n= **323**",
+            "expected_reasoning": "We need answer compute step by step. Need be careful. 17*19 = 17*(20-1)=340-17=323. Or ",
+            "got_reasoning": "We need answer compute step by step. Need be careful maybe simple. 17*19 = 17*(20-1)=340-17=323.",
+            "expected_tools": [],
+            "got_tools": []
+          },
+          {
+            "concurrency": 224,
+            "slot_idx": 34,
+            "probe": "oai_think_greedy_nostream",
+            "probe_class": "think",
+            "kind": "parity_drift",
+            "expected_sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+            "got_sha256": "6b96db92845f8bbbd46508d5fc142d49f69941f6671fc21f12adfa993ce6fe2f",
+            "expected_content": "kraps",
+            "got_content": "kraps",
+            "expected_reasoning": "We need answer just reversed word. \"spark\" reversed = \"kraps\". Need only that.",
+            "got_reasoning": "We need answer just reversed word. 'spark' reversed = 'kraps'. Need only.",
+            "expected_tools": [],
+            "got_tools": []
+          }
+        ]
+      }
+    ]
+  },
+  "aggregate": {
+    "total_requests": 10000,
+    "completed_200": 7638,
+    "clean_4xx": 1208,
+    "intentional_abort": 1154,
+    "unexpected_failures": 0,
+    "unexpected_5xx": 0,
+    "hang_or_transport_err": 0,
+    "invariant_violations": 0,
+    "max_ttft_ms": 333495.44,
+    "max_itl_ms": 30934.29,
+    "total_wall_s": 1374.62,
+    "aggregate_rps": 7.27
+  },
+  "pre_health": {
+    "status": 200,
+    "body": "ok"
+  },
+  "post_health": {
+    "status": 200,
+    "body": "ok"
+  },
+  "greedy_bit_exact": true,
+  "pre_greedy_gate": {
+    "oai_math_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "2c769588ed37a2d57da2524f5d60920ea506028257855d83b6a7912196375b6a",
+      "content": "400",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "oai_engram_heavy_greedy_stream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "29a58717a4f30a0f14e35c3c53cb60ca2b4014b162f186caa0a488c826b2b2a5",
+      "content": "Newton, Kepler, Noether, Maxwell",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "oai_think_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+      "content": "kraps",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "anth_chat_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "c65f8ca17a7b9792181d0daed3fb7cc19eaec86dde05a2c268134cb0f5e09584",
+      "content": "2, 3, 5, 7, 11, 13",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "anth_think_budget_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "ed6274e947379c43744030291c77ed2bd7f42684d3e90fc6d0ce45b98ec70432",
+      "content": "13",
+      "tool_calls": [],
+      "reason": ""
+    }
+  },
+  "post_greedy_gate": {
+    "oai_math_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "2c769588ed37a2d57da2524f5d60920ea506028257855d83b6a7912196375b6a",
+      "content": "400",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "oai_engram_heavy_greedy_stream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "29a58717a4f30a0f14e35c3c53cb60ca2b4014b162f186caa0a488c826b2b2a5",
+      "content": "Newton, Kepler, Noether, Maxwell",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "oai_think_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "4e80755b1937d3550e671a29a69ecf98ba38649fb03131dce27db00d170621ed",
+      "content": "kraps",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "anth_chat_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "c65f8ca17a7b9792181d0daed3fb7cc19eaec86dde05a2c268134cb0f5e09584",
+      "content": "2, 3, 5, 7, 11, 13",
+      "tool_calls": [],
+      "reason": ""
+    },
+    "anth_think_budget_greedy_nostream": {
+      "ok": true,
+      "status": 200,
+      "sha256": "ed6274e947379c43744030291c77ed2bd7f42684d3e90fc6d0ce45b98ec70432",
+      "content": "13",
+      "tool_calls": [],
+      "reason": ""
+    }
+  },
+  "waves": [
+    {
+      "wave": "W0_burst_c1",
+      "concurrency": 1,
+      "wall_s": 0.88,
+      "rps": 2.28,
+      "counts": {
+        "total": 2,
+        "completed_200": 2,
+        "clean_4xx": 0,
+        "intentional_abort": 0,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "boundary_mt2048_none": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 1,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "1tok": 1
+      },
+      "warm_prefix_hits": "0/0",
+      "ttft": {
+        "count": 2,
+        "p50_ms": 55.21,
+        "p95_ms": 107.03,
+        "p99_ms": 107.03,
+        "max_ms": 107.03
+      },
+      "itl": {
+        "count": 85,
+        "p50_ms": 0.02,
+        "p95_ms": 29.28,
+        "p99_ms": 33.34,
+        "max_ms": 33.34
+      },
+      "max_ttft_ms": 107.03,
+      "max_itl_ms": 33.34,
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W1_burst_c17",
+      "concurrency": 17,
+      "wall_s": 15.23,
+      "rps": 4.73,
+      "counts": {
+        "total": 72,
+        "completed_200": 58,
+        "clean_4xx": 10,
+        "intentional_abort": 4,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "malformed_bad_effort_zero": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 2,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 5,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 2,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 1,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 2,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 1,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 4,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 5,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 7,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 3,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 4,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 2,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 1,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "1tok": 3,
+        "med": 2,
+        "short": 3,
+        "16k": 1
+      },
+      "warm_prefix_hits": "2/7",
+      "ttft": {
+        "count": 39,
+        "p50_ms": 830.62,
+        "p95_ms": 2799.35,
+        "p99_ms": 4286.52,
+        "max_ms": 4286.52
+      },
+      "itl": {
+        "count": 999,
+        "p50_ms": 0.01,
+        "p95_ms": 784.97,
+        "p99_ms": 1598.31,
+        "max_ms": 2438.59
+      },
+      "max_ttft_ms": 4286.52,
+      "max_itl_ms": 2438.59,
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W2_burst_c33",
+      "concurrency": 33,
+      "wall_s": 45.77,
+      "rps": 4.57,
+      "counts": {
+        "total": 209,
+        "completed_200": 163,
+        "clean_4xx": 21,
+        "intentional_abort": 25,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "malformed_empty_messages_oai": {
+          "ok": 2,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 18,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 10,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 9,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 19,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 5,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 7,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 15,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 1,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 9,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 2,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 11,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 5,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 8,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 3,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 8,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 1,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 1,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "med": 11,
+        "1tok": 15,
+        "short": 9,
+        "64k": 2,
+        "16k": 2,
+        "128k": 1
+      },
+      "warm_prefix_hits": "21/24",
+      "ttft": {
+        "count": 93,
+        "p50_ms": 933.72,
+        "p95_ms": 10023.83,
+        "p99_ms": 19574.93,
+        "max_ms": 19574.93
+      },
+      "itl": {
+        "count": 1757,
+        "p50_ms": 0.01,
+        "p95_ms": 1268.3,
+        "p99_ms": 12183.46,
+        "max_ms": 13171.26
+      },
+      "max_ttft_ms": 19574.93,
+      "max_itl_ms": 13171.26,
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W3_burst_c68",
+      "concurrency": 68,
+      "wall_s": 62.63,
+      "rps": 9.2,
+      "counts": {
+        "total": 576,
+        "completed_200": 439,
+        "clean_4xx": 68,
+        "intentional_abort": 69,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "malformed_lone_surrogate_oai": {
+          "ok": 3,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 42,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 3,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 27,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 15,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 3,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 48,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 15,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 53,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 7,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 11,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 10,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 21,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 12,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 38,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 17,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 10,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 28,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 3,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 7,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 8,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 41,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 3,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 16,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 2,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 23,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 1,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 2,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 2,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 1,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "16k": 13,
+        "med": 19,
+        "1tok": 29,
+        "short": 24,
+        "128k": 5,
+        "64k": 6
+      },
+      "warm_prefix_hits": "63/63",
+      "ttft": {
+        "count": 266,
+        "p50_ms": 1293.59,
+        "p95_ms": 6183.59,
+        "p99_ms": 8526.79,
+        "max_ms": 20515.32
+      },
+      "itl": {
+        "count": 4388,
+        "p50_ms": 0.01,
+        "p95_ms": 2039.85,
+        "p99_ms": 3399.67,
+        "max_ms": 8606.01
+      },
+      "max_ttft_ms": 20515.32,
+      "max_itl_ms": 8606.01,
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W4_burst_c101",
+      "concurrency": 101,
+      "wall_s": 106.67,
+      "rps": 10.03,
+      "counts": {
+        "total": 1070,
+        "completed_200": 805,
+        "clean_4xx": 131,
+        "intentional_abort": 134,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "abort_stream_rst": {
+          "ok": 80,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 9,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 3,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 54,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 13,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 6,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 8,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 28,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 16,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 10,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 20,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 5,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 104,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 51,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 18,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 95,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 30,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 19,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 32,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 6,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 45,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 8,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 6,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 26,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 3,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 62,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 7,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 57,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 9,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 3,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 37,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 3,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 3,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 29,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 8,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 13,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 4,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 1,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 2,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "1tok": 44,
+        "16k": 21,
+        "med": 36,
+        "short": 50,
+        "64k": 6,
+        "128k": 7
+      },
+      "warm_prefix_hits": "118/130",
+      "ttft": {
+        "count": 492,
+        "p50_ms": 1727.2,
+        "p95_ms": 8919.17,
+        "p99_ms": 13349.34,
+        "max_ms": 13596.85
+      },
+      "itl": {
+        "count": 7935,
+        "p50_ms": 0.02,
+        "p95_ms": 3438.72,
+        "p99_ms": 6343.54,
+        "max_ms": 9997.81
+      },
+      "max_ttft_ms": 13596.85,
+      "max_itl_ms": 9997.81,
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W5_burst_c126",
+      "concurrency": 126,
+      "wall_s": 158.9,
+      "rps": 10.08,
+      "counts": {
+        "total": 1602,
+        "completed_200": 1202,
+        "clean_4xx": 209,
+        "intentional_abort": 191,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "abort_stream_rst": {
+          "ok": 134,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 13,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 9,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 7,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 6,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 57,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 6,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 14,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 38,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 37,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 17,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 30,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 10,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 138,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 47,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 7,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 120,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 29,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 31,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 9,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 9,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 8,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 57,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 8,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 123,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 99,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 7,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 66,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 33,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 8,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 8,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 46,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 26,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 3,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 8,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 4,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 12,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 74,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 7,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 10,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 2,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 9,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 53,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 5,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 1,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 2,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "med": 55,
+        "1tok": 70,
+        "16k": 40,
+        "short": 74,
+        "64k": 16,
+        "128k": 7
+      },
+      "warm_prefix_hits": "154/185",
+      "ttft": {
+        "count": 738,
+        "p50_ms": 1955.98,
+        "p95_ms": 11360.51,
+        "p99_ms": 33710.29,
+        "max_ms": 85823.94
+      },
+      "itl": {
+        "count": 13214,
+        "p50_ms": 0.01,
+        "p95_ms": 3440.09,
+        "p99_ms": 4827.11,
+        "max_ms": 10391.11
+      },
+      "max_ttft_ms": 85823.94,
+      "max_itl_ms": 10391.11,
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W6_burst_c180",
+      "concurrency": 180,
+      "wall_s": 401.76,
+      "rps": 6.65,
+      "counts": {
+        "total": 2670,
+        "completed_200": 2054,
+        "clean_4xx": 304,
+        "intentional_abort": 312,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "malformed_empty_messages_oai": {
+          "ok": 12,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 190,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 18,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 13,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 26,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 10,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 13,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 8,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 20,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 14,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 122,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 5,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 13,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 10,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 11,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 3,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 11,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 15,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 14,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 7,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 6,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 25,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 33,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 253,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 89,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 31,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 63,
+          "fail": 0
+        },
+        "malformed_bad_effort_bogus": {
+          "ok": 12,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 10,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 198,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 77,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 7,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 42,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 45,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 14,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 12,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 121,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 62,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 168,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 107,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 124,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 176,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 35,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 16,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 21,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 45,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 7,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 24,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 121,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 10,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 8,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 14,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 11,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 12,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 12,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 6,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 1,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "med": 96,
+        "1tok": 97,
+        "short": 129,
+        "16k": 59,
+        "64k": 27,
+        "128k": 9
+      },
+      "warm_prefix_hits": "317/342",
+      "ttft": {
+        "count": 1324,
+        "p50_ms": 2316.9,
+        "p95_ms": 15400.82,
+        "p99_ms": 101584.45,
+        "max_ms": 315548.65
+      },
+      "itl": {
+        "count": 23948,
+        "p50_ms": 0.02,
+        "p95_ms": 5287.26,
+        "p99_ms": 10179.08,
+        "max_ms": 25810.63
+      },
+      "max_ttft_ms": 315548.65,
+      "max_itl_ms": 25810.63,
+      "replays_saved": 0,
+      "sample_failures": []
+    },
+    {
+      "wave": "W7_burst_c224",
+      "concurrency": 224,
+      "wall_s": 576.39,
+      "rps": 6.59,
+      "counts": {
+        "total": 3799,
+        "completed_200": 2915,
+        "clean_4xx": 465,
+        "intentional_abort": 419,
+        "unexpected_failures": 0,
+        "unexpected_5xx": 0,
+        "hang_or_transport_err": 0,
+        "invariant_violations": 0
+      },
+      "by_profile": {
+        "malformed_bad_effort_bogus": {
+          "ok": 14,
+          "fail": 0
+        },
+        "malformed_bad_anth_deep": {
+          "ok": 29,
+          "fail": 0
+        },
+        "abort_stream_rst": {
+          "ok": 272,
+          "fail": 0
+        },
+        "malformed_bad_anth_system_int": {
+          "ok": 30,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_noname": {
+          "ok": 14,
+          "fail": 0
+        },
+        "malformed_bad_effort_zero": {
+          "ok": 22,
+          "fail": 0
+        },
+        "malformed_lone_surrogate_oai": {
+          "ok": 27,
+          "fail": 0
+        },
+        "malformed_bad_effort_bool": {
+          "ok": 22,
+          "fail": 0
+        },
+        "malformed_deep_nested_json_oai": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_temp_neg": {
+          "ok": 15,
+          "fail": 0
+        },
+        "malformed_bad_effort_101": {
+          "ok": 21,
+          "fail": 0
+        },
+        "malformed_bad_anth_tool_choice": {
+          "ok": 21,
+          "fail": 0
+        },
+        "malformed_bad_temp_high": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_anth_thinking": {
+          "ok": 18,
+          "fail": 0
+        },
+        "malformed_bad_anth_content_int": {
+          "ok": 21,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_neg": {
+          "ok": 15,
+          "fail": 0
+        },
+        "abort_upload_rst": {
+          "ok": 147,
+          "fail": 0
+        },
+        "malformed_bad_anth_empty_msgs": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_bad_anth_tools_str": {
+          "ok": 22,
+          "fail": 0
+        },
+        "malformed_bad_anth_utf8": {
+          "ok": 21,
+          "fail": 0
+        },
+        "malformed_invalid_utf8_oai": {
+          "ok": 17,
+          "fail": 0
+        },
+        "malformed_bad_stop_5": {
+          "ok": 19,
+          "fail": 0
+        },
+        "malformed_missing_messages_oai": {
+          "ok": 19,
+          "fail": 0
+        },
+        "boundary_mt1_high": {
+          "ok": 22,
+          "fail": 0
+        },
+        "boundary_mt1_low": {
+          "ok": 23,
+          "fail": 0
+        },
+        "boundary_mt1_max": {
+          "ok": 23,
+          "fail": 0
+        },
+        "malformed_bad_max_tokens_zero": {
+          "ok": 16,
+          "fail": 0
+        },
+        "boundary_mt1_minimal": {
+          "ok": 18,
+          "fail": 0
+        },
+        "boundary_mt2_none": {
+          "ok": 18,
+          "fail": 0
+        },
+        "jagged_oai_med": {
+          "ok": 104,
+          "fail": 0
+        },
+        "jagged_anth_med": {
+          "ok": 50,
+          "fail": 0
+        },
+        "jagged_oai_16k": {
+          "ok": 44,
+          "fail": 0
+        },
+        "boundary_mt2_high": {
+          "ok": 21,
+          "fail": 0
+        },
+        "boundary_mt2_minimal": {
+          "ok": 22,
+          "fail": 0
+        },
+        "boundary_mt2_max": {
+          "ok": 20,
+          "fail": 0
+        },
+        "jagged_anth_1tok": {
+          "ok": 45,
+          "fail": 0
+        },
+        "boundary_mt2_low": {
+          "ok": 21,
+          "fail": 0
+        },
+        "malformed_invalid_json_oai": {
+          "ok": 16,
+          "fail": 0
+        },
+        "malformed_empty_messages_oai": {
+          "ok": 16,
+          "fail": 0
+        },
+        "warm_divergent_prefix_anth": {
+          "ok": 123,
+          "fail": 0
+        },
+        "warm_divergent_prefix_oai": {
+          "ok": 334,
+          "fail": 0
+        },
+        "spoof_nested_dsml_anthropic": {
+          "ok": 175,
+          "fail": 0
+        },
+        "jagged_oai_128k": {
+          "ok": 16,
+          "fail": 0
+        },
+        "spoof_nested_dsml_openai": {
+          "ok": 324,
+          "fail": 0
+        },
+        "jagged_oai_1tok_schema": {
+          "ok": 5,
+          "fail": 0
+        },
+        "jagged_oai_short_schema": {
+          "ok": 11,
+          "fail": 0
+        },
+        "stop_openai": {
+          "ok": 62,
+          "fail": 0
+        },
+        "stop_anthropic": {
+          "ok": 74,
+          "fail": 0
+        },
+        "boundary_mt1_none": {
+          "ok": 11,
+          "fail": 0
+        },
+        "jagged_anth_16k": {
+          "ok": 30,
+          "fail": 0
+        },
+        "jagged_anth_128k": {
+          "ok": 8,
+          "fail": 0
+        },
+        "jagged_oai_1tok": {
+          "ok": 99,
+          "fail": 0
+        },
+        "infinite_tool_loop_anthropic": {
+          "ok": 136,
+          "fail": 0
+        },
+        "boundary_mt16_high": {
+          "ok": 23,
+          "fail": 0
+        },
+        "boundary_mt16_max": {
+          "ok": 23,
+          "fail": 0
+        },
+        "infinite_tool_loop_openai": {
+          "ok": 150,
+          "fail": 0
+        },
+        "boundary_mt16_low": {
+          "ok": 24,
+          "fail": 0
+        },
+        "jagged_oai_short": {
+          "ok": 135,
+          "fail": 0
+        },
+        "tool_openai": {
+          "ok": 231,
+          "fail": 0
+        },
+        "jagged_anth_short": {
+          "ok": 60,
+          "fail": 0
+        },
+        "tool_anthropic": {
+          "ok": 218,
+          "fail": 0
+        },
+        "jagged_oai_64k": {
+          "ok": 11,
+          "fail": 0
+        },
+        "boundary_mt16_minimal": {
+          "ok": 20,
+          "fail": 0
+        },
+        "pathological_repeat": {
+          "ok": 137,
+          "fail": 0
+        },
+        "boundary_mt2048_none": {
+          "ok": 31,
+          "fail": 0
+        },
+        "boundary_mt16_none": {
+          "ok": 4,
+          "fail": 0
+        },
+        "jagged_anth_64k": {
+          "ok": 9,
+          "fail": 0
+        }
+      },
+      "jagged_counts": {
+        "med": 154,
+        "16k": 74,
+        "1tok": 149,
+        "128k": 24,
+        "short": 206,
+        "64k": 20
+      },
+      "warm_prefix_hits": "335/457",
+      "ttft": {
+        "count": 1730,
+        "p50_ms": 2703.4,
+        "p95_ms": 17130.98,
+        "p99_ms": 90522.74,
+        "max_ms": 333495.44
+      },
+      "itl": {
+        "count": 31477,
+        "p50_ms": 241.72,
+        "p95_ms": 5947.18,
+        "p99_ms": 11984.42,
+        "max_ms": 30934.29
+      },
+      "max_ttft_ms": 333495.44,
+      "max_itl_ms": 30934.29,
+      "replays_saved": 0,
+      "sample_failures": []
+    }
+  ]
+}

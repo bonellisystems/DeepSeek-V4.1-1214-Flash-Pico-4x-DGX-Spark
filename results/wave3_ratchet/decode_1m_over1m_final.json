@@ -1,0 +1,38 @@
+{
+  "off_cold": {
+    "prompt_tokens": 1045443,
+    "cached": 0,
+    "comp_tokens": 128,
+    "ttft_s": 59.9115,
+    "prefill_tps": 17449.8,
+    "decode_tps": 91.6,
+    "p95_itl_ms": 28.47
+  },
+  "off_warm": {
+    "prompt_tokens": 1045443,
+    "cached": 1045442,
+    "comp_tokens": 128,
+    "ttft_s": 0.0701,
+    "prefill_tps": 14911600.8,
+    "decode_tps": 94.53,
+    "p95_itl_ms": 26.96
+  },
+  "low_cold": {
+    "prompt_tokens": 1045468,
+    "cached": 0,
+    "comp_tokens": 256,
+    "ttft_s": 60.534,
+    "prefill_tps": 17270.8,
+    "decode_tps": 109.39,
+    "p95_itl_ms": 30.78
+  },
+  "low_warm": {
+    "prompt_tokens": 1045468,
+    "cached": 1044480,
+    "comp_tokens": 256,
+    "ttft_s": 0.2575,
+    "prefill_tps": 4060813.5,
+    "decode_tps": 94.83,
+    "p95_itl_ms": 28.97
+  }
+}

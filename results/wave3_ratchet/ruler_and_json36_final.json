@@ -1,0 +1,153 @@
+{
+  "ruler": [
+    {
+      "depth": "4K",
+      "prompt_tokens": 4380,
+      "cached": 0,
+      "ttft_s": 0.3794,
+      "prefill_tps": 11545.1,
+      "decode_tps": 133.75,
+      "needles_found": 4,
+      "needles_total": 4,
+      "codes": [
+        "OBS-8723-4K-1-4917",
+        "OBS-8723-4K-2-5234",
+        "OBS-8723-4K-3-5551",
+        "OBS-8723-4K-4-5868"
+      ]
+    },
+    {
+      "depth": "8K",
+      "prompt_tokens": 8904,
+      "cached": 0,
+      "ttft_s": 0.6531,
+      "prefill_tps": 13632.8,
+      "decode_tps": 139.84,
+      "needles_found": 4,
+      "needles_total": 4,
+      "codes": [
+        "OBS-8723-8K-1-8717",
+        "OBS-8723-8K-2-9034",
+        "OBS-8723-8K-3-9351",
+        "OBS-8723-8K-4-9668"
+      ]
+    },
+    {
+      "depth": "16K",
+      "prompt_tokens": 17848,
+      "cached": 0,
+      "ttft_s": 1.1167,
+      "prefill_tps": 15982.2,
+      "decode_tps": 144.99,
+      "needles_found": 4,
+      "needles_total": 4,
+      "codes": [
+        "OBS-8723-16K-1-7318",
+        "OBS-8723-16K-2-7635",
+        "OBS-8723-16K-3-7952",
+        "OBS-8723-16K-4-8269"
+      ]
+    },
+    {
+      "depth": "32K",
+      "prompt_tokens": 36204,
+      "cached": 0,
+      "ttft_s": 1.9887,
+      "prefill_tps": 18204.8,
+      "decode_tps": 141.4,
+      "needles_found": 4,
+      "needles_total": 4,
+      "codes": [
+        "OBS-8723-32K-1-4820",
+        "OBS-8723-32K-2-5137",
+        "OBS-8723-32K-3-5454",
+        "OBS-8723-32K-4-5771"
+      ]
+    },
+    {
+      "depth": "64K",
+      "prompt_tokens": 72812,
+      "cached": 0,
+      "ttft_s": 3.8392,
+      "prefill_tps": 18965.3,
+      "decode_tps": 141.24,
+      "needles_found": 4,
+      "needles_total": 4,
+      "codes": [
+        "OBS-8723-64K-1-8823",
+        "OBS-8723-64K-2-9140",
+        "OBS-8723-64K-3-9457",
+        "OBS-8723-64K-4-9774"
+      ]
+    },
+    {
+      "depth": "128K",
+      "prompt_tokens": 146704,
+      "cached": 0,
+      "ttft_s": 7.6949,
+      "prefill_tps": 19065.1,
+      "decode_tps": 148.31,
+      "needles_found": 4,
+      "needles_total": 4,
+      "codes": [
+        "OBS-8723-128K-1-8330",
+        "OBS-8723-128K-2-8647",
+        "OBS-8723-128K-3-8964",
+        "OBS-8723-128K-4-9281"
+      ]
+    },
+    {
+      "depth": "256K",
+      "prompt_tokens": 293240,
+      "cached": 0,
+      "ttft_s": 15.6803,
+      "prefill_tps": 18701.1,
+      "decode_tps": 133.02,
+      "needles_found": 4,
+      "needles_total": 4,
+      "codes": [
+        "OBS-8723-256K-1-6344",
+        "OBS-8723-256K-2-6661",
+        "OBS-8723-256K-3-6978",
+        "OBS-8723-256K-4-7295"
+      ]
+    },
+    {
+      "depth": "512K",
+      "prompt_tokens": 586312,
+      "cached": 0,
+      "ttft_s": 32.637,
+      "prefill_tps": 17964.6,
+      "decode_tps": 120.0,
+      "needles_found": 4,
+      "needles_total": 4,
+      "codes": [
+        "OBS-8723-512K-1-2372",
+        "OBS-8723-512K-2-2689",
+        "OBS-8723-512K-3-3006",
+        "OBS-8723-512K-4-3323"
+      ]
+    },
+    {
+      "depth": "1M",
+      "prompt_tokens": 1008968,
+      "cached": 0,
+      "ttft_s": 59.1134,
+      "prefill_tps": 17068.3,
+      "decode_tps": 129.67,
+      "needles_found": 4,
+      "needles_total": 4,
+      "codes": [
+        "OBS-8854-1M-1-2428",
+        "OBS-8854-1M-2-2745",
+        "OBS-8854-1M-3-3062",
+        "OBS-8854-1M-4-3379"
+      ]
+    }
+  ],
+  "ruler_total_found": 36,
+  "ruler_total_needles": 36,
+  "json36_passed": 36,
+  "json36_total": 36,
+  "json36_leaks": 0
+}
