@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import argparse
 import ast
-from collections import Counter
+from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -60,18 +60,38 @@ from compaction import (  # noqa: E402
     is_compaction_requested,
     sanitize_looping_reasoning,
 )
+from cpu_sidecar import (  # noqa: E402
+    GraceCPUSidecarPool,
+    MathVerificationReport,
+    RepoSuffixAutomaton,
+    StreamingSyntaxChecker,
+    format_math_correction_hint,
+    verify_thinking_arithmetic,
+)
+from searchevo import (  # noqa: E402
+    DifficultyProfile,
+    SearchEvoHarness,
+    SearchEvoPrepared,
+    anchor_long_context,
+    classify_prompt_difficulty,
+    detect_redundant_tool_loop,
+)
 from verifiers import (  # noqa: E402
+    CodeArtifact,
     ConstraintCheckResult,
     ProblemTests,
     R5VerificationResult,
     ToolSchemaValidationResult,
     audit_python_ast_safety_ex,
     check_prompt_constraints,
+    extract_code_artifact,
     extract_problem_tests,
     extract_prompt_constraints,
+    run_code_verification,
     run_r5_verification,
     validate_json_schema_draft07,
     validate_tool_calls_against_schemas,
+    verify_candidates_parallel,
 )
 
 # ============================================================================
@@ -82,6 +102,9 @@ _TSI_SUFFIXES: tuple[tuple[str, str], ...] = (
     ("-tsi-compact", "compact"),
     ("-tsi-code", "code"),
     ("-tsi-k3", "k3"),
+    ("-searchevo", "searchevo"),
+    ("-code-fast", "code_fast"),
+    ("-deepconf", "deepconf"),
     ("-best4", "best4"),
     ("-best3", "best3"),
     ("-auto", "auto"),
@@ -137,6 +160,12 @@ class TSIServerConfig:
     repair_timeout_s: float = 90.0
     max_repair_turns: int = 1
     loop_guard: bool = False
+    parallel_code_k: int = 3
+    long_context_anchor_tokens: int = 16_000
+    deepconf_abort_threshold: float = 0.18
+    deepconf_warmup_tokens: int = 24
+    deepconf_window_size: int = 16
+    verify_think_math: bool = False
 
 
 @dataclass(frozen=True)
@@ -146,7 +175,7 @@ class ResolvedTSIRequest:
     upstream_model: str
     requested_model: str
     active: bool
-    alias_mode: str  # "passthrough" | "adaptive" | "r5" | "best3" | "best4" | "auto" | "k3" | "code" | "compact" | "explicit"
+    alias_mode: str  # "passthrough" | "adaptive" | "r5" | "code_fast" | "best3" | "best4" | "deepconf" | "searchevo" | "auto" | "k3" | "code" | "compact" | "explicit"
     adaptive_effort: bool
     verify_code: bool
     k_samples: int
@@ -159,6 +188,10 @@ class ResolvedTSIRequest:
     verify_constraints: bool = False
     verify_tool_schemas: bool = False
     smart_route: bool = False
+    parallel_code_k: int = 1
+    searchevo: bool = False
+    deepconf: bool = False
+    verify_think_math: bool = False
 
 
 def strip_tsi_alias(model: str) -> tuple[str, str | None]:
@@ -187,6 +220,7 @@ def resolve_tsi_request(
     hdr_mode = None
     hdr_k = None
     hdr_verify = None
+    hdr_code_k = None
     if headers is not None:
         h_enable = headers.get("X-TSI-Enable") or headers.get("x-tsi-enable")
         if h_enable is not None and tsi_flag is None:
@@ -203,9 +237,15 @@ def resolve_tsi_request(
         h_vc = headers.get("X-TSI-Verify-Code") or headers.get("x-tsi-verify-code")
         if h_vc is not None:
             hdr_verify = _parse_opt_bool(h_vc)
+        h_ck = headers.get("X-TSI-Code-K") or headers.get("x-tsi-code-k")
+        if h_ck is not None:
+            try:
+                hdr_code_k = max(1, min(6, int(str(h_ck).strip())))
+            except ValueError:
+                hdr_code_k = None
 
     compact_default = (
-        alias_mode in ("compact", "auto")
+        alias_mode in ("compact", "auto", "searchevo")
         or (alias_mode is not None and cfg.compact_context_on_tsi)
     )
     compact_enabled, compact_cfg = is_compaction_requested(
@@ -251,8 +291,11 @@ def resolve_tsi_request(
     adaptive_effort = effective_mode in (
         "adaptive",
         "r5",
+        "code_fast",
         "best3",
         "best4",
+        "deepconf",
+        "searchevo",
         "auto",
         "k3",
         "code",
@@ -264,9 +307,9 @@ def resolve_tsi_request(
         if b is not None:
             adaptive_effort = b
 
-    if effective_mode in ("code", "r5"):
+    if effective_mode in ("code", "r5", "code_fast"):
         verify_code = True
-    elif effective_mode in ("compact", "best3", "best4", "auto"):
+    elif effective_mode in ("compact", "best3", "best4", "deepconf", "auto"):
         verify_code = False
     else:
         verify_code = cfg.verify_code
@@ -277,7 +320,11 @@ def resolve_tsi_request(
         if b is not None:
             verify_code = b
 
-    if effective_mode == "best4":
+    if effective_mode == "deepconf":
+        k_samples = 4
+        force_voting = True
+        short_circuit_vote = True
+    elif effective_mode == "best4":
         k_samples = 4
         force_voting = True
         short_circuit_vote = True
@@ -309,15 +356,41 @@ def resolve_tsi_request(
         if b is not None:
             short_circuit_vote = b
 
-    max_repair_turns = 4 if effective_mode == "r5" else max(0, int(cfg.max_repair_turns))
+    if effective_mode == "r5":
+        max_repair_turns = 4
+    elif effective_mode == "code_fast":
+        max_repair_turns = 1
+    else:
+        max_repair_turns = max(0, int(cfg.max_repair_turns))
     if "max_repair_turns" in tsi_dict and tsi_dict["max_repair_turns"] is not None:
         try:
             max_repair_turns = max(0, min(6, int(tsi_dict["max_repair_turns"])))
         except (TypeError, ValueError):
             pass
 
-    verify_constraints = effective_mode == "auto"
-    verify_tool_schemas = effective_mode == "auto"
+    parallel_code_k = max(1, int(cfg.parallel_code_k)) if effective_mode in ("r5", "code_fast") else 1
+    if hdr_code_k is not None:
+        parallel_code_k = hdr_code_k
+    if "parallel_code_k" in tsi_dict and tsi_dict["parallel_code_k"] is not None:
+        try:
+            parallel_code_k = max(1, min(6, int(tsi_dict["parallel_code_k"])))
+        except (TypeError, ValueError):
+            pass
+
+    searchevo = effective_mode == "searchevo"
+    if "searchevo" in tsi_dict:
+        b = _parse_opt_bool(tsi_dict["searchevo"])
+        if b is not None:
+            searchevo = b
+
+    deepconf = effective_mode in ("deepconf", "best3", "best4")
+    if "deepconf" in tsi_dict:
+        b = _parse_opt_bool(tsi_dict["deepconf"])
+        if b is not None:
+            deepconf = b
+
+    verify_constraints = effective_mode in ("auto", "searchevo")
+    verify_tool_schemas = effective_mode in ("auto", "searchevo")
     if "verify_constraints" in tsi_dict:
         b = _parse_opt_bool(tsi_dict["verify_constraints"])
         if b is not None:
@@ -327,13 +400,19 @@ def resolve_tsi_request(
         if b is not None:
             verify_tool_schemas = b
 
+    verify_think_math = (effective_mode == "searchevo") or cfg.verify_think_math
+    if "verify_think_math" in tsi_dict:
+        b = _parse_opt_bool(tsi_dict["verify_think_math"])
+        if b is not None:
+            verify_think_math = b
+
     smart_route = effective_mode == "adaptive"
     if "smart_route" in tsi_dict:
         b = _parse_opt_bool(tsi_dict["smart_route"])
         if b is not None:
             smart_route = b
 
-    loop_guard = cfg.loop_guard
+    loop_guard = cfg.loop_guard or searchevo
     if "loop_guard" in tsi_dict:
         b = _parse_opt_bool(tsi_dict["loop_guard"])
         if b is not None:
@@ -356,6 +435,10 @@ def resolve_tsi_request(
         verify_constraints=verify_constraints,
         verify_tool_schemas=verify_tool_schemas,
         smart_route=smart_route,
+        parallel_code_k=parallel_code_k,
+        searchevo=searchevo,
+        deepconf=deepconf,
+        verify_think_math=verify_think_math,
     )
 
 
@@ -540,7 +623,7 @@ _HARD_LATEX_MATH_RE = re.compile(
     r"\$[^$\n]{4,160}\$|\\\[[\s\S]{4,240}\\\])"
 )
 _CODE_PROMPT_TASK_RE = re.compile(
-    r"(?:\b(?:write|implement|complete|fix|debug|refactor|code|solve)\b.{0,40}\b(?:python|function|script|program|class|method|algorithm|def\s+\w+)\b|"
+    r"(?:\b(?:write|implement|complete|fix|debug|refactor|code|solve|build|create)\b.{0,40}\b(?:python|javascript|html|webgl|voxel|shader|canvas|function|script|program|class|method|algorithm|def\s+\w+)\b|"
     r"\b(?:def\s+[a-zA-Z_]\w*\s*\(|class\s+[a-zA-Z_]\w*\s*[:\(]|>>>\s*[a-zA-Z_]\w*\(|assert\s+[a-zA-Z_]\w*\()|"
     r"(?:sample\s+)?input\s*:?\s*\n[\s\S]{1,400}\n(?:sample\s+)?output\s*:?)",
     re.IGNORECASE,
@@ -873,6 +956,10 @@ def run_python_sandboxed(code: str, *, timeout_s: float = 2.5) -> CodeVerificati
         "PYTHONIOENCODING": "utf-8",
         "LC_ALL": "C.UTF-8",
     }
+    if os.name == "nt":
+        sys_root = os.environ.get("SYSTEMROOT") or os.environ.get("SystemRoot")
+        if sys_root:
+            clean_env["SYSTEMROOT"] = sys_root
     cpu_lim = max(1, int(math.ceil(timeout_s)) + 1)
     with tempfile.TemporaryDirectory(prefix="tsi_sandbox_") as tmpdir:
         try:
@@ -1192,6 +1279,267 @@ def select_majority_candidate(
     return None, "", dict(counts)
 
 
+# ============================================================================
+# Module 3B: Consilience DeepConf (Temporal Asymmetry + Stream Early-Abort)
+# ============================================================================
+
+
+@dataclass(frozen=True)
+class ConsilienceScore:
+    """Consilience DeepConf confidence metrics with early-explore -> late-lock temporal slope."""
+
+    has_logprobs: bool
+    n_tokens: int
+    mean_conf: float
+    min_window_conf: float
+    bottom10_conf: float
+    early_conf: float
+    late_conf: float
+    temporal_slope: float
+    score: float
+
+
+def _step_certainty(logprob: float, top_logprobs: list[dict[str, Any]] | None = None) -> float:
+    """Convert a token logprob (+ optional top_logprobs) into normalized certainty in (0, 1]."""
+    clamped = max(-20.0, min(0.0, float(logprob)))
+    prob = math.exp(clamped)
+    if isinstance(top_logprobs, list) and len(top_logprobs) >= 2:
+        lps = []
+        for entry in top_logprobs:
+            if isinstance(entry, dict) and isinstance(entry.get("logprob"), (int, float)):
+                lps.append(float(entry["logprob"]))
+        if len(lps) >= 2:
+            lps.sort(reverse=True)
+            margin = max(0.0, min(1.0, (lps[0] - lps[1]) / 5.0))
+            return 0.65 * prob + 0.35 * margin
+    return prob
+
+
+def _extract_token_certainties(resp_or_items: Any) -> list[float]:
+    """Extract per-token certainty sequence from an OpenAI completion dict or logprob list."""
+    items: list[Any] = []
+    if isinstance(resp_or_items, dict):
+        choices = resp_or_items.get("choices")
+        if isinstance(choices, list) and choices:
+            ch0 = choices[0]
+            if isinstance(ch0, dict):
+                lp = ch0.get("logprobs")
+                if isinstance(lp, dict) and isinstance(lp.get("content"), list):
+                    items = lp["content"]
+    elif isinstance(resp_or_items, list):
+        items = resp_or_items
+
+    out: list[float] = []
+    for it in items:
+        if isinstance(it, (int, float)) and not isinstance(it, bool):
+            out.append(_step_certainty(float(it)))
+        elif isinstance(it, dict) and isinstance(it.get("logprob"), (int, float)):
+            top = it.get("top_logprobs")
+            out.append(_step_certainty(float(it["logprob"]), top if isinstance(top, list) else None))
+    return out
+
+
+def compute_consilience_score(
+    resp_or_logprobs: Any,
+    *,
+    window_size: int = 16,
+) -> ConsilienceScore:
+    """Compute Consilience DeepConf score from token logprobs.
+
+    Combines:
+      1. Mean per-token certainty (`mean_conf`)
+      2. Sliding-window minimum confidence (`min_window_conf`) catching local collapse
+      3. Lowest-10% step floor (`bottom10_conf`, DeepConf-low10)
+      4. Temporal asymmetry convergence slope (`early_conf` -> `late_conf` + OLS slope),
+         rewarding early-explore -> late-lock trajectories and penalizing late collapse.
+    """
+    certs = _extract_token_certainties(resp_or_logprobs)
+    n = len(certs)
+    if n == 0:
+        return ConsilienceScore(
+            has_logprobs=False,
+            n_tokens=0,
+            mean_conf=1.0,
+            min_window_conf=1.0,
+            bottom10_conf=1.0,
+            early_conf=1.0,
+            late_conf=1.0,
+            temporal_slope=0.0,
+            score=1.0,
+        )
+
+    mean_c = sum(certs) / n
+
+    # Sliding-window confidence trajectory
+    w = max(1, min(int(window_size), max(1, n // 3) if n >= 6 else n))
+    win_means: list[float] = []
+    running = 0.0
+    for i, c in enumerate(certs):
+        running += c
+        if i >= w:
+            running -= certs[i - w]
+        if i >= w - 1:
+            win_means.append(running / w)
+    if not win_means:
+        win_means = [mean_c]
+    min_win = min(win_means)
+
+    # Lowest-10% step floor (DeepConf-low10)
+    k_bot = max(1, int(math.ceil(0.10 * n)))
+    sorted_c = sorted(certs)
+    bot10 = sum(sorted_c[:k_bot]) / k_bot
+
+    # Temporal asymmetry: early-explore (first 35%) vs late-lock (last 35%) + OLS slope
+    span = max(1, int(math.ceil(0.35 * n)))
+    early_c = sum(certs[:span]) / span
+    late_c = sum(certs[-span:]) / span
+
+    m = len(win_means)
+    if m >= 2:
+        # Linear OLS slope over normalized progress x in [0, 1]
+        xs = [i / (m - 1) for i in range(m)]
+        x_bar = 0.5
+        y_bar = sum(win_means) / m
+        num = sum((x - x_bar) * (y - y_bar) for x, y in zip(xs, win_means))
+        den = sum((x - x_bar) ** 2 for x in xs)
+        ols_slope = (num / den) if den > 1e-12 else 0.0
+    else:
+        ols_slope = late_c - early_c
+
+    # Positive slope / late-lock asymmetry rewarded; late collapse penalized
+    asym = 0.60 * (late_c - early_c) + 0.40 * ols_slope
+    temporal_term = 0.5 + 0.5 * math.tanh(2.5 * asym)
+
+    composite = (
+        0.30 * mean_c
+        + 0.25 * bot10
+        + 0.20 * min_win
+        + 0.15 * late_c
+        + 0.10 * temporal_term
+    )
+    composite = max(0.0, min(1.0, composite))
+    return ConsilienceScore(
+        has_logprobs=True,
+        n_tokens=n,
+        mean_conf=round(mean_c, 4),
+        min_window_conf=round(min_win, 4),
+        bottom10_conf=round(bot10, 4),
+        early_conf=round(early_c, 4),
+        late_conf=round(late_c, 4),
+        temporal_slope=round(ols_slope, 4),
+        score=round(composite, 4),
+    )
+
+
+class StreamConfidenceMonitor:
+    """Real-time O(1) sliding-window monitor for early-aborting dying low-confidence streams."""
+
+    def __init__(
+        self,
+        *,
+        window_size: int = 16,
+        warmup_tokens: int = 24,
+        abort_threshold: float = 0.18,
+    ) -> None:
+        self.window_size = max(2, int(window_size))
+        self.warmup_tokens = max(self.window_size, int(warmup_tokens))
+        self.abort_threshold = max(0.01, min(0.95, float(abort_threshold)))
+        self._buf: deque[float] = deque(maxlen=self.window_size)
+        self._sum = 0.0
+        self.n_tokens = 0
+        self.min_window_conf = 1.0
+        self.aborted = False
+        self.abort_reason = ""
+
+    def push(self, logprob: float, top_logprobs: list[dict[str, Any]] | None = None) -> bool:
+        """Record next streamed token; returns True when stream should be aborted immediately."""
+        c = _step_certainty(logprob, top_logprobs)
+        if len(self._buf) == self.window_size:
+            self._sum -= self._buf[0]
+        self._buf.append(c)
+        self._sum += c
+        self.n_tokens += 1
+        if len(self._buf) == self.window_size:
+            w_mean = self._sum / self.window_size
+            if w_mean < self.min_window_conf:
+                self.min_window_conf = w_mean
+            if self.n_tokens >= self.warmup_tokens and w_mean < self.abort_threshold:
+                self.aborted = True
+                self.abort_reason = f"window_conf={w_mean:.3f}<{self.abort_threshold:.3f}@tok={self.n_tokens}"
+                return True
+        return False
+
+
+def select_consilience_candidate(
+    candidates: list[dict[str, Any]],
+    *,
+    total_expected: int | None = None,
+    window_size: int = 16,
+    allow_confidence_tiebreak: bool = False,
+) -> tuple[dict[str, Any] | None, str, dict[str, int], ConsilienceScore | None]:
+    """Consilience DeepConf consensus selector with backward-compatible count majority.
+
+    When candidates include `logprobs`:
+      - Ranks candidates inside each answer cluster by Consilience score (preferring
+        high bottom-10% floor + early-explore -> late-lock convergence!).
+      - Supports confidence-weighted resolution when `allow_confidence_tiebreak=True`
+        and one cluster holds overwhelming Consilience mass (`>= 1.65x` runner-up, score `>= 0.72`).
+    When no candidate carries `logprobs`, matches `select_majority_candidate` identically.
+    """
+    scored: list[tuple[str, int, dict[str, Any], ConsilienceScore]] = []
+    counts: Counter[str] = Counter()
+    weights: dict[str, float] = {}
+    any_lp = False
+
+    for idx, resp in enumerate(candidates):
+        cs = compute_consilience_score(resp, window_size=window_size)
+        if cs.has_logprobs:
+            any_lp = True
+        content = _extract_response_content(resp)
+        key = canonicalize_for_vote(extract_canonical_answer(content))
+        if not key:
+            continue
+        counts[key] += 1
+        weights[key] = weights.get(key, 0.0) + cs.score
+        scored.append((key, idx, resp, cs))
+
+    if not counts:
+        if candidates:
+            cs0 = compute_consilience_score(candidates[0], window_size=window_size)
+            return candidates[0], "", {}, cs0 if cs0.has_logprobs else None
+        return None, "", {}, None
+
+    top_key, top_cnt = counts.most_common(1)[0]
+    denom = max(len(candidates), total_expected or 0)
+    needed = (denom // 2) + 1
+
+    def _pick_best_in_cluster(cluster_key: str) -> tuple[dict[str, Any], ConsilienceScore | None]:
+        matching = [(resp, cs) for k, _, resp, cs in scored if k == cluster_key]
+        if any_lp:
+            best_r, best_cs = max(
+                matching,
+                key=lambda item: (item[1].score, item[1].temporal_slope, -len(_extract_response_content(item[0]))),
+            )
+            return best_r, best_cs
+        best_r, _ = min(matching, key=lambda item: len(_extract_response_content(item[0])))
+        return best_r, None
+
+    if top_cnt >= needed or (total_expected is None and len(candidates) == 1):
+        winner, w_cs = _pick_best_in_cluster(top_key)
+        return winner, top_key, dict(counts), w_cs
+
+    # Consilience confidence-weighted resolution when logprobs prove one branch is overwhelmingly stronger
+    if allow_confidence_tiebreak and any_lp and total_expected is None and len(weights) >= 2:
+        ranked_w = sorted(weights.items(), key=lambda kv: kv[1], reverse=True)
+        lead_key, lead_w = ranked_w[0]
+        second_w = ranked_w[1][1]
+        best_r, best_cs = _pick_best_in_cluster(lead_key)
+        if best_cs is not None and best_cs.score >= 0.72 and lead_w >= 1.65 * max(second_w, 1e-6):
+            return best_r, lead_key, dict(counts), best_cs
+
+    return None, "", dict(counts), None
+
+
 def build_crosscheck_synthesis_messages(
     original_messages: list[dict[str, Any]],
     candidates: list[dict[str, Any]],
@@ -1299,6 +1647,133 @@ def upstream_json_post(
         conn.close()
 
 
+def upstream_stream_chat_with_monitor(
+    upstream_base: str,
+    payload: dict[str, Any],
+    *,
+    monitor: StreamConfidenceMonitor | None = None,
+    can_abort: Callable[[], bool] | None = None,
+    auth_header: str | None = None,
+    timeout_s: float = 300.0,
+) -> tuple[int, dict[str, Any], bool]:
+    """Stream an OpenAI SSE chat completion, aborting early if `monitor` detects dying confidence.
+
+    Returns `(status_code, reconstructed_completion, was_aborted_low_conf)`.
+    """
+    stream_payload = dict(payload)
+    stream_payload["stream"] = True
+    stream_payload.setdefault("stream_options", {"include_usage": True})
+    body = json.dumps(stream_payload, ensure_ascii=False).encode("utf-8")
+    headers = {
+        "Content-Type": "application/json",
+        "Content-Length": str(len(body)),
+        "Accept": "text/event-stream",
+        "Connection": "close",
+    }
+    if auth_header:
+        headers["Authorization"] = auth_header
+
+    conn, prefix = _open_upstream_connection(upstream_base, timeout_s)
+    content_parts: list[str] = []
+    reasoning_parts: list[str] = []
+    lp_items: list[dict[str, Any]] = []
+    usage: dict[str, Any] | None = None
+    cid = f"chatcmpl-dc-{int(time.time() * 1000)}"
+    created = int(time.time())
+    model_id = str(payload.get("model") or "")
+    finish_reason = "stop"
+    aborted = False
+
+    try:
+        conn.request("POST", f"{prefix}/v1/chat/completions", body=body, headers=headers)
+        resp = conn.getresponse()
+        status = resp.status
+        ctype = (resp.getheader("Content-Type") or "").lower()
+        if status != 200 or "text/event-stream" not in ctype:
+            raw = resp.read()
+            try:
+                data = json.loads(raw.decode("utf-8", "replace"))
+            except Exception:
+                data = {"error": {"message": raw.decode("utf-8", "replace"), "type": "upstream_error"}}
+            return status, data, False
+
+        while True:
+            raw_line = resp.readline()
+            if not raw_line:
+                break
+            line = raw_line.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"):
+                continue
+            data_s = line[5:].strip()
+            if data_s == "[DONE]":
+                break
+            try:
+                chunk = json.loads(data_s)
+            except Exception:
+                continue
+            if not isinstance(chunk, dict):
+                continue
+            if chunk.get("id"):
+                cid = str(chunk["id"])
+            if chunk.get("created"):
+                created = int(chunk["created"])
+            if chunk.get("model"):
+                model_id = str(chunk["model"])
+            if isinstance(chunk.get("usage"), dict):
+                usage = chunk["usage"]
+            choices = chunk.get("choices")
+            if not isinstance(choices, list) or not choices:
+                continue
+            ch0 = choices[0]
+            if not isinstance(ch0, dict):
+                continue
+            if ch0.get("finish_reason"):
+                finish_reason = str(ch0["finish_reason"])
+            delta = ch0.get("delta")
+            if isinstance(delta, dict):
+                if isinstance(delta.get("content"), str):
+                    content_parts.append(delta["content"])
+                rc = delta.get("reasoning_content") or delta.get("reasoning")
+                if isinstance(rc, str):
+                    reasoning_parts.append(rc)
+            lp = ch0.get("logprobs")
+            if isinstance(lp, dict) and isinstance(lp.get("content"), list):
+                for item in lp["content"]:
+                    if isinstance(item, dict) and isinstance(item.get("logprob"), (int, float)):
+                        lp_items.append(item)
+                        if monitor is not None:
+                            top = item.get("top_logprobs")
+                            should_stop = monitor.push(float(item["logprob"]), top if isinstance(top, list) else None)
+                            if should_stop and (can_abort is None or can_abort()):
+                                aborted = True
+                                break
+            if aborted:
+                break
+    finally:
+        conn.close()
+
+    msg: dict[str, Any] = {"role": "assistant", "content": "".join(content_parts)}
+    if reasoning_parts:
+        msg["reasoning_content"] = "".join(reasoning_parts)
+    out_obj: dict[str, Any] = {
+        "id": cid,
+        "object": "chat.completion",
+        "created": created,
+        "model": model_id,
+        "choices": [
+            {
+                "index": 0,
+                "message": msg,
+                "logprobs": {"content": lp_items} if lp_items else None,
+                "finish_reason": "aborted_low_confidence" if aborted else finish_reason,
+            }
+        ],
+    }
+    if usage is not None:
+        out_obj["usage"] = usage
+    return 200, out_obj, aborted
+
+
 def format_completion_as_sse(
     resp: dict[str, Any],
     *,
@@ -1369,11 +1844,20 @@ class TSIEngine:
         cfg: TSIServerConfig,
         *,
         upstream_call: Callable[[dict[str, Any], str | None, float], tuple[int, dict[str, Any]]] | None = None,
+        stream_call: Callable[[dict[str, Any], StreamConfidenceMonitor, Callable[[], bool], str | None, float], tuple[int, dict[str, Any], bool]] | None = None,
     ) -> None:
         self.cfg = cfg
         self.upstream_base = normalize_upstream(cfg.upstream)
         self.compactor = CompactionTracker()
+        self.searchevo = SearchEvoHarness(
+            long_context_tokens=cfg.long_context_anchor_tokens,
+            low_effort=cfg.low_effort,
+            high_effort=cfg.high_effort,
+        )
+        self.sidecar_pool = GraceCPUSidecarPool()
+        self._custom_upstream = upstream_call is not None
         self._upstream_call = upstream_call or self._default_upstream_call
+        self._stream_call = stream_call
         self._lock = threading.Lock()
         self.stats: dict[str, int] = {
             "requests_total": 0,
@@ -1382,6 +1866,8 @@ class TSIEngine:
             "effort_low": 0,
             "effort_high": 0,
             "code_checks": 0,
+            "code_parallel_runs": 0,
+            "code_parallel_first_pass_hits": 0,
             "code_repairs_triggered": 0,
             "code_repairs_accepted": 0,
             "code_sandbox_blocked": 0,
@@ -1389,12 +1875,17 @@ class TSIEngine:
             "vote_majority_hits": 0,
             "vote_short_circuits": 0,
             "vote_synthesis_runs": 0,
+            "deepconf_scored_runs": 0,
+            "deepconf_streams_aborted": 0,
             "constraint_checks": 0,
             "constraint_repairs_triggered": 0,
             "constraint_repairs_accepted": 0,
             "tool_schema_checks": 0,
             "tool_schema_repairs_triggered": 0,
             "tool_schema_repairs_accepted": 0,
+            "searchevo_runs": 0,
+            "think_math_checks": 0,
+            "think_math_repairs": 0,
             "smart_route_r5": 0,
             "smart_route_best3": 0,
             "smart_route_auto": 0,
@@ -1413,6 +1904,40 @@ class TSIEngine:
             timeout_s=timeout_s,
         )
 
+    def _default_stream_call(
+        self,
+        payload: dict[str, Any],
+        monitor: StreamConfidenceMonitor,
+        can_abort: Callable[[], bool],
+        auth_header: str | None,
+        timeout_s: float,
+    ) -> tuple[int, dict[str, Any], bool]:
+        if self._stream_call is not None:
+            return self._stream_call(payload, monitor, can_abort, auth_header, timeout_s)
+        if self._custom_upstream:
+            st, data = self._upstream_call(payload, auth_header, timeout_s)
+            # Run monitor offline over returned logprobs when custom mock doesn't stream
+            if st == 200 and isinstance(data, dict):
+                choices = data.get("choices")
+                if isinstance(choices, list) and choices:
+                    lp = choices[0].get("logprobs")
+                    if isinstance(lp, dict) and isinstance(lp.get("content"), list):
+                        for item in lp["content"]:
+                            if isinstance(item, dict) and isinstance(item.get("logprob"), (int, float)):
+                                top = item.get("top_logprobs")
+                                if monitor.push(float(item["logprob"]), top if isinstance(top, list) else None):
+                                    if can_abort():
+                                        return st, data, True
+            return st, data, False
+        return upstream_stream_chat_with_monitor(
+            self.upstream_base,
+            payload,
+            monitor=monitor,
+            can_abort=can_abort,
+            auth_header=auth_header,
+            timeout_s=timeout_s,
+        )
+
     def _inc(self, key: str, delta: int = 1) -> None:
         with self._lock:
             self.stats[key] = self.stats.get(key, 0) + delta
@@ -1421,14 +1946,18 @@ class TSIEngine:
         with self._lock:
             st = dict(self.stats)
         st["compaction"] = dict(self.compactor.stats)
+        st["searchevo"] = self.searchevo.snapshot_stats()
+        st["sidecar"] = self.sidecar_pool.snapshot_stats()
         return st
 
     def prepare_upstream_payload(
         self,
         raw_payload: dict[str, Any],
         resolved: ResolvedTSIRequest,
+        *,
+        _searchevo_out: list[SearchEvoPrepared] | None = None,
     ) -> tuple[dict[str, Any], ComplexityAssessment | None, dict[str, str]]:
-        """Prepare upstream OpenAI payload (effort routing + SIM compaction), stripping proxy-only keys."""
+        """Prepare upstream OpenAI payload (effort routing, SearchEvo L1-L4, SIM compaction)."""
         out = dict(raw_payload)
         out["model"] = resolved.upstream_model
         # Strip proxy-only opt-in keys so strict upstream OpenAI schemas stay 100% happy.
@@ -1440,19 +1969,74 @@ class TSIEngine:
         if not isinstance(messages, list):
             return out, None, tsi_headers
 
+        tools = out.get("tools") or out.get("functions")
+
         # 1. Optional Sticky Epoch-Watermark SIM Context Compaction
         if resolved.compact_context:
             cres = self.compactor.compact(
                 messages,
                 resolved.compaction_cfg,
-                tools=out.get("tools"),
+                tools=tools,
             )
             out["messages"] = cres.messages
             messages = cres.messages
             tsi_headers["X-TSI-Compacted"] = "1" if cres.compacted else "0"
             tsi_headers["X-TSI-Watermark"] = str(cres.watermark_idx)
 
-        # 2. Optional Generic Complexity / Entropy-Adaptive Effort Routing
+        # 2. SearchEvo 4-Layer Harness (full on `-searchevo`, selective L2/L3/L1-state on `-tsi`)
+        se_prep: SearchEvoPrepared | None = None
+        if resolved.searchevo:
+            self._inc("searchevo_runs")
+            se_prep = self.searchevo.prepare(
+                messages,
+                tools=tools,
+                enable_l1=True,
+                enable_l2=True,
+                enable_l3=True,
+                enable_l4=True,
+            )
+            out["messages"] = se_prep.messages
+            messages = se_prep.messages
+        elif resolved.smart_route:
+            # Lightweight zero-overhead L2/L3/L4 activation on `-tsi` for long-context (>16K),
+            # state-tracking narratives, or active tool loops without bloating simple chat.
+            est_toks = estimate_messages_tokens(messages, tools)
+            diff_preview = classify_prompt_difficulty(
+                messages,
+                tools=tools,
+                low_effort=self.cfg.low_effort,
+                high_effort=self.cfg.high_effort,
+            )
+            need_state_l1 = diff_preview.signals.get("state", 0) >= 4
+            need_anchor_l3 = est_toks > self.cfg.long_context_anchor_tokens
+            need_loop_l2 = bool(tools) or any(isinstance(m, dict) and m.get("role") == "tool" for m in messages[-12:])
+            tsi_headers["X-TSI-Difficulty"] = diff_preview.tier
+            tsi_headers["X-TSI-Thinking-Budget"] = str(diff_preview.thinking_budget_tokens)
+            if need_state_l1 or need_anchor_l3 or need_loop_l2:
+                se_prep = self.searchevo.prepare(
+                    messages,
+                    tools=tools,
+                    enable_l1=need_state_l1,
+                    enable_l2=need_loop_l2,
+                    enable_l3=need_anchor_l3,
+                    enable_l4=need_loop_l2,
+                )
+                out["messages"] = se_prep.messages
+                messages = se_prep.messages
+
+        if se_prep is not None:
+            if _searchevo_out is not None:
+                _searchevo_out.append(se_prep)
+            tsi_headers["X-TSI-Difficulty"] = se_prep.difficulty.tier
+            tsi_headers["X-TSI-Thinking-Budget"] = str(se_prep.difficulty.thinking_budget_tokens)
+            if se_prep.layers_applied:
+                tsi_headers["X-TSI-SearchEvo"] = ",".join(se_prep.layers_applied)
+            if se_prep.anchor.anchored:
+                tsi_headers["X-TSI-Context-Anchored"] = f"1(dedup={se_prep.anchor.deduped_blocks})"
+            if se_prep.loop.in_loop:
+                tsi_headers["X-TSI-Loop-Guard"] = f"{se_prep.loop.loop_type}(wasted={se_prep.loop.wasted_calls})"
+
+        # 3. Generic Complexity / Swift-Style Adaptive Effort Routing
         assessment: ComplexityAssessment | None = None
         if resolved.adaptive_effort:
             assessment = classify_prompt_complexity(
@@ -1463,12 +2047,20 @@ class TSIEngine:
             )
             tsi_headers["X-TSI-Complexity"] = f"{assessment.score:.3f}"
             if not has_explicit_effort_or_thinking_override(out):
-                out["reasoning_effort"] = assessment.effort
+                chosen_effort = assessment.effort
+                if se_prep is not None and resolved.searchevo:
+                    # Swift-style tighter budget on trivial queries, deep on multi-step/reasoning
+                    chosen_effort = se_prep.difficulty.effort
+                out["reasoning_effort"] = chosen_effort
                 ctk = dict(out.get("chat_template_kwargs") or {}) if isinstance(out.get("chat_template_kwargs"), dict) else {}
-                ctk.setdefault("thinking", True)
+                if se_prep is not None and resolved.searchevo and se_prep.difficulty.tier == "trivial":
+                    ctk.setdefault("enable_thinking", False)
+                    ctk.setdefault("thinking", False)
+                else:
+                    ctk.setdefault("thinking", True)
                 out["chat_template_kwargs"] = ctk
-                tsi_headers["X-TSI-Effort"] = assessment.effort
-                self._inc("effort_high" if assessment.effort == self.cfg.high_effort else "effort_low")
+                tsi_headers["X-TSI-Effort"] = chosen_effort
+                self._inc("effort_high" if chosen_effort == self.cfg.high_effort else "effort_low")
             else:
                 tsi_headers["X-TSI-Effort"] = "client-override"
 
@@ -1481,18 +2073,21 @@ class TSIEngine:
         *,
         auth_header: str | None = None,
     ) -> tuple[int, dict[str, Any], dict[str, str]]:
-        """Execute full TSI pipeline (smart routing, SIM compaction, consensus, R5 code repair, verifiers)."""
+        """Execute full TSI pipeline (SearchEvo L1-L4, Parallel K=3 Verified Code, Consilience DeepConf, Verifiers)."""
         self._inc("requests_total")
         self._inc("tsi_requests")
 
-        # Resolve Unified Smart Router (`-tsi`) before preparing payload so compaction can activate on `auto`.
         eff_k = resolved.k_samples
         eff_force_vote = resolved.force_voting
         eff_short_circuit = resolved.short_circuit_vote
         eff_verify_code = resolved.verify_code
         eff_max_repairs = resolved.max_repair_turns
+        eff_parallel_code_k = resolved.parallel_code_k
         eff_verify_constraints = resolved.verify_constraints
         eff_verify_tools = resolved.verify_tool_schemas
+        eff_deepconf = resolved.deepconf
+        eff_request_logprobs = resolved.alias_mode == "deepconf"
+        eff_verify_think_math = resolved.verify_think_math
         eff_resolved = resolved
         smart_route_label: str | None = None
 
@@ -1514,11 +2109,13 @@ class TSIEngine:
             if smart_route_label == "r5":
                 eff_verify_code = resolved.verify_code
                 eff_max_repairs = max(eff_max_repairs, 4)
+                eff_parallel_code_k = max(eff_parallel_code_k, self.cfg.parallel_code_k)
             elif smart_route_label == "best3":
                 if eff_k < 3:
                     eff_k = 3
                 eff_force_vote = True
                 eff_short_circuit = True
+                eff_deepconf = True
             elif smart_route_label == "auto":
                 eff_verify_constraints = True
                 eff_verify_tools = True
@@ -1540,9 +2137,19 @@ class TSIEngine:
                         verify_constraints=True,
                         verify_tool_schemas=True,
                         smart_route=True,
+                        parallel_code_k=resolved.parallel_code_k,
+                        searchevo=resolved.searchevo,
+                        deepconf=resolved.deepconf,
+                        verify_think_math=resolved.verify_think_math,
                     )
 
-        up_payload, assessment, tsi_headers = self.prepare_upstream_payload(raw_payload, eff_resolved)
+        se_box: list[SearchEvoPrepared] = []
+        up_payload, assessment, tsi_headers = self.prepare_upstream_payload(
+            raw_payload,
+            eff_resolved,
+            _searchevo_out=se_box,
+        )
+        se_prep = se_box[0] if se_box else None
         if smart_route_label is not None:
             tsi_headers["X-TSI-Route"] = smart_route_label
         up_payload["stream"] = False
@@ -1554,7 +2161,7 @@ class TSIEngine:
             "json_schema",
         )
 
-        # 1. Parallel Self-Consistency / Consensus (`-best3`, `-best4`, `-tsi-k3`, smart-routed `best3`).
+        # 1. Parallel Self-Consistency / Consilience DeepConf (`-best3`, `-best4`, `-deepconf`, `-tsi-k3`, smart `best3`).
         should_vote = (
             eff_k > 1
             and not has_tools
@@ -1564,16 +2171,39 @@ class TSIEngine:
             )
         )
 
+        # 1B. Parallel First-Pass Execution-Verified Code (`K=3` simultaneous on `-r5`, `-code-fast`, smart `r5`).
+        use_parallel_code = (
+            not should_vote
+            and eff_verify_code
+            and eff_parallel_code_k > 1
+            and not has_tools
+            and not is_json_mode
+        )
+
         all_usages: list[dict[str, Any]] = []
+        code_already_verified = False
+
         if should_vote:
             status, resp, vote_hdrs, usages = self._run_self_consistency_vote(
                 up_payload,
                 k=eff_k,
                 short_circuit=eff_short_circuit,
+                deepconf=eff_deepconf,
+                request_logprobs=eff_request_logprobs,
                 auth_header=auth_header,
             )
             tsi_headers.update(vote_hdrs)
             all_usages.extend(usages)
+        elif use_parallel_code:
+            status, resp, code_hdrs, usages = self._execute_parallel_verified_code(
+                up_payload,
+                k_parallel=eff_parallel_code_k,
+                max_repairs=eff_max_repairs,
+                auth_header=auth_header,
+            )
+            tsi_headers.update(code_hdrs)
+            all_usages.extend(usages)
+            code_already_verified = True
         else:
             status, resp = self._upstream_call(up_payload, auth_header, self.cfg.upstream_timeout_s)
             if isinstance(resp, dict) and isinstance(resp.get("usage"), dict):
@@ -1582,8 +2212,8 @@ class TSIEngine:
         if status != 200 or not isinstance(resp, dict):
             return status, resp, tsi_headers
 
-        # 2. Execution-Verified Bounded Repair (`-r5`, `-tsi-code`, `-tsi` code tasks).
-        if eff_verify_code and not has_tools and not is_json_mode and not _response_has_tool_calls(resp):
+        # 2. Sequential Execution-Verified Bounded Repair (`-tsi-code`, `-r5` with `parallel_code_k=1`, `-tsi` fallback).
+        if not code_already_verified and eff_verify_code and not has_tools and not is_json_mode and not _response_has_tool_calls(resp):
             resp, ver_hdrs, repair_usages = self._maybe_verify_and_repair_code(
                 up_payload,
                 resp,
@@ -1593,17 +2223,19 @@ class TSIEngine:
             tsi_headers.update(ver_hdrs)
             all_usages.extend(repair_usages)
 
-        # 3. JSON Schema Draft-07 Tool-Call Validator & Targeted Repair (`-auto` / smart-routed `auto`).
-        if eff_verify_tools and has_tools and _response_has_tool_calls(resp):
+        # 3. SearchEvo L4 Redundant Retrieval Tool-Call Interception + Draft-07 Schema Validator & Repair.
+        if (eff_verify_tools or resolved.searchevo) and has_tools and _response_has_tool_calls(resp):
             resp, tool_hdrs, tool_usages = self._maybe_verify_and_repair_tool_calls(
                 up_payload,
                 resp,
+                se_prep=se_prep,
+                enable_cache_guard=resolved.searchevo or (se_prep is not None and se_prep.loop.in_loop),
                 auth_header=auth_header,
             )
             tsi_headers.update(tool_hdrs)
             all_usages.extend(tool_usages)
 
-        # 4. Zero-Contamination Programmatic Constraint Verifier & Repair (`-auto` / smart-routed `auto`).
+        # 4. Zero-Contamination Programmatic Constraint Verifier & Repair (`-auto` / `-searchevo` / smart `auto`).
         if eff_verify_constraints and not _response_has_tool_calls(resp):
             resp, cons_hdrs, cons_usages = self._maybe_verify_and_repair_constraints(
                 up_payload,
@@ -1612,6 +2244,16 @@ class TSIEngine:
             )
             tsi_headers.update(cons_hdrs)
             all_usages.extend(cons_usages)
+
+        # 4B. Opt-in Grace CPU Live `<think>` Micro-Arithmetic Verification (`-searchevo` / explicit opt-in).
+        if eff_verify_think_math and not _response_has_tool_calls(resp):
+            resp, math_hdrs, math_usages = self._maybe_verify_think_math(
+                up_payload,
+                resp,
+                auth_header=auth_header,
+            )
+            tsi_headers.update(math_hdrs)
+            all_usages.extend(math_usages)
 
         # 5. Optional deterministic reasoning loop-guard sanitization on returned reasoning_content.
         if resolved.loop_guard and isinstance(resp.get("choices"), list) and resp["choices"]:
@@ -1636,6 +2278,8 @@ class TSIEngine:
         *,
         k: int,
         short_circuit: bool = False,
+        deepconf: bool = False,
+        request_logprobs: bool = False,
         auth_header: str | None,
     ) -> tuple[int, dict[str, Any], dict[str, str], list[dict[str, Any]]]:
         self._inc("vote_runs")
@@ -1644,7 +2288,20 @@ class TSIEngine:
         has_explicit_pos_temp = isinstance(raw_temp, (int, float)) and not isinstance(raw_temp, bool) and float(raw_temp) > 0.0
         diverse_temps = (0.35, 0.60, 0.80) if k == 3 else (0.30, 0.55, 0.72, 0.88)
 
-        def _worker(idx: int) -> tuple[int, dict[str, Any]]:
+        # Track surviving active streams so early-abort NEVER kills the very last surviving branch.
+        active_lock = threading.Lock()
+        active_streams = [k]
+        aborted_count = [0]
+
+        def _try_claim_abort() -> bool:
+            with active_lock:
+                if active_streams[0] > 1:
+                    active_streams[0] -= 1
+                    aborted_count[0] += 1
+                    return True
+                return False
+
+        def _worker(idx: int) -> tuple[int, dict[str, Any], bool]:
             p = dict(up_payload)
             p["seed"] = base_seed + idx * 1009 + 1
             if has_explicit_pos_temp:
@@ -1653,44 +2310,84 @@ class TSIEngine:
                 p["temperature"] = diverse_temps[idx]
             else:
                 p["temperature"] = self.cfg.vote_temperature
-            return self._upstream_call(p, auth_header, self.cfg.upstream_timeout_s)
+
+            if request_logprobs and p.get("logprobs") is not False:
+                p["logprobs"] = True
+                p.setdefault("top_logprobs", 5)
+                mon = StreamConfidenceMonitor(
+                    window_size=self.cfg.deepconf_window_size,
+                    warmup_tokens=self.cfg.deepconf_warmup_tokens,
+                    abort_threshold=self.cfg.deepconf_abort_threshold,
+                )
+                return self._default_stream_call(p, mon, _try_claim_abort, auth_header, self.cfg.upstream_timeout_s)
+
+            st, data = self._upstream_call(p, auth_header, self.cfg.upstream_timeout_s)
+            return st, data, False
 
         ok_candidates: list[dict[str, Any]] = []
+        aborted_candidates: list[dict[str, Any]] = []
         usages: list[dict[str, Any]] = []
         last_err: tuple[int, dict[str, Any]] | None = None
-        early_winner: tuple[dict[str, Any], str, dict[str, int]] | None = None
+        early_winner: tuple[dict[str, Any], str, dict[str, int], ConsilienceScore | None] | None = None
 
         pool = ThreadPoolExecutor(max_workers=k)
         futs = [pool.submit(_worker, i) for i in range(k)]
         try:
             for fut in as_completed(futs):
                 try:
-                    st, data = fut.result()
+                    st, data, was_aborted = fut.result()
                     if st == 200 and isinstance(data, dict) and data.get("choices"):
-                        ok_candidates.append(data)
                         if isinstance(data.get("usage"), dict):
                             usages.append(data["usage"])
+                        if was_aborted:
+                            aborted_candidates.append(data)
+                            continue
+                        ok_candidates.append(data)
                     else:
                         last_err = (st, data)
                 except Exception as exc:
                     last_err = (504, {"error": {"message": f"candidate failed: {exc}", "type": "timeout"}})
 
                 if short_circuit and len(ok_candidates) >= (k // 2) + 1:
-                    w_resp, w_key, w_counts = select_majority_candidate(ok_candidates, total_expected=k)
+                    if deepconf:
+                        w_resp, w_key, w_counts, w_cs = select_consilience_candidate(
+                            ok_candidates,
+                            total_expected=k,
+                            window_size=self.cfg.deepconf_window_size,
+                            allow_confidence_tiebreak=False,
+                        )
+                    else:
+                        w_resp, w_key, w_counts = select_majority_candidate(ok_candidates, total_expected=k)
+                        w_cs = None
                     if w_resp is not None:
-                        early_winner = (w_resp, w_key, w_counts)
+                        early_winner = (w_resp, w_key, w_counts, w_cs)
                         break
         finally:
             if early_winner is not None:
-                # True 1x wall-clock short-circuit: return immediately without blocking on stragglers.
                 for f in futs:
                     f.cancel()
                 pool.shutdown(wait=False, cancel_futures=True)
             else:
                 pool.shutdown(wait=True)
 
+        n_aborted = aborted_count[0]
+        if n_aborted > 0:
+            self._inc("deepconf_streams_aborted", n_aborted)
+
+        def _consilience_hdrs(cs: ConsilienceScore | None) -> dict[str, str]:
+            h: dict[str, str] = {}
+            if cs is not None and cs.has_logprobs:
+                self._inc("deepconf_scored_runs")
+                h["X-TSI-Consilience"] = (
+                    f"score={cs.score:.3f};bot10={cs.bottom10_conf:.3f};"
+                    f"slope={cs.temporal_slope:+.3f};aborted={n_aborted}"
+                )
+            elif n_aborted > 0:
+                h["X-TSI-Consilience"] = f"aborted={n_aborted}"
+            return h
+
         if early_winner is not None:
-            w_resp, w_key, w_counts = early_winner
+            w_resp, w_key, w_counts, w_cs = early_winner
             self._inc("vote_majority_hits")
             shorted = len(ok_candidates) < k
             if shorted:
@@ -1698,7 +2395,11 @@ class TSIEngine:
             hdrs = {"X-TSI-Vote": f"majority({w_counts.get(w_key, len(ok_candidates))}/{k})"}
             if shorted:
                 hdrs["X-TSI-Short-Circuit"] = "1"
+            hdrs.update(_consilience_hdrs(w_cs))
             return 200, w_resp, hdrs, usages
+
+        if not ok_candidates and aborted_candidates:
+            ok_candidates = aborted_candidates
 
         if not ok_candidates:
             self._inc("fallbacks")
@@ -1707,17 +2408,30 @@ class TSIEngine:
             st, data = self._upstream_call(up_payload, auth_header, self.cfg.upstream_timeout_s)
             return st, data, {"X-TSI-Vote": "fallback"}, usages
 
-        winner, win_key, counts = select_majority_candidate(ok_candidates)
+        if deepconf:
+            winner, win_key, counts, win_cs = select_consilience_candidate(
+                ok_candidates,
+                window_size=self.cfg.deepconf_window_size,
+                allow_confidence_tiebreak=request_logprobs,
+            )
+        else:
+            winner, win_key, counts = select_majority_candidate(ok_candidates)
+            win_cs = None
+
         if winner is not None:
             self._inc("vote_majority_hits")
-            return (
-                200,
-                winner,
-                {"X-TSI-Vote": f"majority({counts.get(win_key, len(ok_candidates))}/{len(ok_candidates)})"},
-                usages,
+            cnt_win = counts.get(win_key, len(ok_candidates))
+            needed = (len(ok_candidates) // 2) + 1
+            vote_tag = (
+                f"majority({cnt_win}/{len(ok_candidates)})"
+                if (cnt_win >= needed or len(ok_candidates) == 1)
+                else f"consilience_win({cnt_win}/{len(ok_candidates)})"
             )
+            hdrs = {"X-TSI-Vote": vote_tag}
+            hdrs.update(_consilience_hdrs(win_cs))
+            return 200, winner, hdrs, usages
 
-        # No strict majority (e.g. 1-1-1 on k=3, or 2-2 / 2-1-1 on k=4): run 1 deterministic judge synthesis pass.
+        # No strict majority: run 1 deterministic judge synthesis pass.
         self._inc("vote_synthesis_runs")
         synth_payload = dict(up_payload)
         synth_payload["messages"] = build_crosscheck_synthesis_messages(
@@ -1725,16 +2439,20 @@ class TSIEngine:
             ok_candidates,
         )
         synth_payload["temperature"] = 0.0
+        synth_payload.pop("logprobs", None)
+        synth_payload.pop("top_logprobs", None)
         try:
             st, synth_resp = self._upstream_call(synth_payload, auth_header, self.cfg.repair_timeout_s)
             if st == 200 and isinstance(synth_resp, dict) and synth_resp.get("choices"):
                 if isinstance(synth_resp.get("usage"), dict):
                     usages.append(synth_resp["usage"])
-                return 200, synth_resp, {"X-TSI-Vote": f"synthesized(k={len(ok_candidates)})"}, usages
+                hdrs = {"X-TSI-Vote": f"synthesized(k={len(ok_candidates)})"}
+                hdrs.update(_consilience_hdrs(None))
+                return 200, synth_resp, hdrs, usages
         except Exception:
             pass
 
-        # Clean fallback to plurality winner (if any) or first valid candidate.
+        # Clean fallback to highest-Consilience / plurality winner or first valid candidate.
         self._inc("fallbacks")
         if counts:
             top_k = max(counts.items(), key=lambda kv: kv[1])[0]
@@ -1743,36 +2461,161 @@ class TSIEngine:
                     return 200, c, {"X-TSI-Vote": f"fallback_plurality(k={len(ok_candidates)})"}, usages
         return 200, ok_candidates[0], {"X-TSI-Vote": f"fallback_first(k={len(ok_candidates)})"}, usages
 
-    def _maybe_verify_and_repair_code(
+    def _execute_parallel_verified_code(
+        self,
+        up_payload: dict[str, Any],
+        *,
+        k_parallel: int = 3,
+        max_repairs: int = 4,
+        auth_header: str | None,
+    ) -> tuple[int, dict[str, Any], dict[str, str], list[dict[str, Any]]]:
+        """Parallel First-Pass Execution-Verified Code (`K=3` simultaneous shared-prefix branches).
+
+        Fires `K` diverse shared-prefix code candidates in parallel, runs extracted doctests /
+        asserts / IO-pairs + boundary probes + JS/HTML/WebGL syntax checks simultaneously across
+        idle CPU cores, and IMMEDIATELY returns the FIRST passing candidate while canceling
+        remaining straggler branches! Only falls back to targeted repair if all `K` fail.
+        """
+        self._inc("code_parallel_runs")
+        k = max(2, min(6, int(k_parallel)))
+        base_seed = int(up_payload.get("seed") or 2026)
+        raw_temp = up_payload.get("temperature")
+        has_explicit_pos_temp = isinstance(raw_temp, (int, float)) and not isinstance(raw_temp, bool) and float(raw_temp) > 0.0
+        code_temps = (0.0, 0.35, 0.65, 0.80, 0.90, 0.50)
+        prompt_text = _extract_focus_user_text(up_payload.get("messages") or [])
+
+        def _gen_and_verify(idx: int) -> tuple[int, int, dict[str, Any], R5VerificationResult | None]:
+            p = dict(up_payload)
+            p["seed"] = base_seed + idx * 1009 + 1
+            p["temperature"] = float(raw_temp) if has_explicit_pos_temp else code_temps[idx % len(code_temps)]
+            st, data = self._upstream_call(p, auth_header, self.cfg.upstream_timeout_s)
+            if st != 200 or not isinstance(data, dict) or not data.get("choices"):
+                return idx, st, data, None
+            content = _extract_response_content(data)
+            ver = run_code_verification(prompt_text, content, timeout_s=self.cfg.code_timeout_s)
+            return idx, st, data, ver
+
+        usages: list[dict[str, Any]] = []
+        failed_results: list[tuple[tuple[int, int, int], int, dict[str, Any], R5VerificationResult]] = []
+        non_code_resp: dict[str, Any] | None = None
+        blocked_resp: dict[str, Any] | None = None
+        last_err: tuple[int, dict[str, Any]] | None = None
+        first_winner: tuple[int, dict[str, Any], R5VerificationResult] | None = None
+
+        pool = ThreadPoolExecutor(max_workers=k)
+        futs = [pool.submit(_gen_and_verify, i) for i in range(k)]
+        completed_cnt = 0
+        try:
+            for fut in as_completed(futs):
+                completed_cnt += 1
+                try:
+                    idx, st, data, ver = fut.result()
+                except Exception as exc:
+                    last_err = (504, {"error": {"message": f"code branch failed: {exc}", "type": "timeout"}})
+                    continue
+                if st != 200 or not isinstance(data, dict) or not data.get("choices"):
+                    last_err = (st, data)
+                    continue
+                if isinstance(data.get("usage"), dict):
+                    usages.append(data["usage"])
+                if ver is None or not ver.checked:
+                    if non_code_resp is None:
+                        non_code_resp = data
+                    continue
+                self._inc("code_checks")
+                if ver.sandbox_skipped_reason:
+                    self._inc("code_sandbox_blocked")
+                    if blocked_resp is None:
+                        blocked_resp = data
+                    continue
+                if ver.passed:
+                    first_winner = (idx, data, ver)
+                    break
+
+                # Rank failing candidate cleanly so fallback repair starts from the closest-to-passing code
+                art = extract_code_artifact(_extract_response_content(data))
+                syn_ok = 0
+                if art is not None and art.language == "python":
+                    ok_s, _, _ = audit_python_ast_safety_ex(art.code, allow_stdin_io=True)
+                    syn_ok = 1 if ok_s else 0
+                elif ver.passed_checks > 0:
+                    syn_ok = 1
+                rank = (ver.passed_checks, syn_ok, 0 if ver.timed_out else 1)
+                failed_results.append((rank, idx, data, ver))
+        finally:
+            if first_winner is not None:
+                for f in futs:
+                    f.cancel()
+                pool.shutdown(wait=False, cancel_futures=True)
+            else:
+                pool.shutdown(wait=True)
+
+        if first_winner is not None:
+            w_idx, w_resp, _ = first_winner
+            self._inc("code_parallel_first_pass_hits")
+            hdrs = {
+                "X-TSI-Verified": "pass",
+                "X-TSI-Code-Parallel": f"first_pass(branch={w_idx + 1}/{k})",
+            }
+            if completed_cnt < k:
+                hdrs["X-TSI-Short-Circuit"] = "1"
+            return 200, w_resp, hdrs, usages
+
+        if blocked_resp is not None and not failed_results:
+            return 200, blocked_resp, {"X-TSI-Verified": "sandbox_blocked", "X-TSI-Code-Parallel": f"k={k}"}, usages
+
+        if non_code_resp is not None and not failed_results:
+            return 200, non_code_resp, {"X-TSI-Verified": "skipped_no_code", "X-TSI-Code-Parallel": f"k={k}"}, usages
+
+        if not failed_results:
+            self._inc("fallbacks")
+            if last_err is not None:
+                return last_err[0], last_err[1], {"X-TSI-Verified": "parallel_failed"}, usages
+            st, data = self._upstream_call(up_payload, auth_header, self.cfg.upstream_timeout_s)
+            return st, data, {"X-TSI-Verified": "fallback"}, usages
+
+        # All K parallel branches failed -> pick strictly best failing candidate and run targeted fallback repair.
+        failed_results.sort(key=lambda item: item[0], reverse=True)
+        best_rank_t, best_idx, best_resp, best_ver = failed_results[0]
+        # Keep total upstream calls tightly bounded: e.g. K=3 + up to min(max_repairs, max(1, 5 - k)) repairs
+        fallback_repairs = min(max_repairs, max(1, 5 - k)) if max_repairs > 0 else 0
+        if fallback_repairs <= 0:
+            return 200, best_resp, {"X-TSI-Verified": "fail_no_repair", "X-TSI-Code-Parallel": f"all_failed(k={k})"}, usages
+
+        repaired_resp, rep_hdrs, rep_usages = self._run_targeted_code_repairs(
+            up_payload,
+            best_resp,
+            initial_ver=best_ver,
+            prompt_text=prompt_text,
+            max_repairs=fallback_repairs,
+            auth_header=auth_header,
+        )
+        usages.extend(rep_usages)
+        rep_hdrs["X-TSI-Code-Parallel"] = f"fallback_repair(best_branch={best_idx + 1}/{k})"
+        return 200, repaired_resp, rep_hdrs, usages
+
+    def _run_targeted_code_repairs(
         self,
         up_payload: dict[str, Any],
         resp: dict[str, Any],
         *,
-        max_repairs: int = 1,
+        initial_ver: R5VerificationResult,
+        prompt_text: str,
+        max_repairs: int,
         auth_header: str | None,
     ) -> tuple[dict[str, Any], dict[str, str], list[dict[str, Any]]]:
         content = _extract_response_content(resp)
-        code = extract_python_code(content)
-        if not code:
-            return resp, {"X-TSI-Verified": "skipped_no_code"}, []
+        art0 = extract_code_artifact(content)
+        orig_syn = False
+        if art0 is not None and art0.language == "python":
+            orig_syn, _, _ = audit_python_ast_safety_ex(art0.code, allow_stdin_io=True)
+        elif initial_ver.passed_checks > 0:
+            orig_syn = True
 
-        prompt_text = _extract_focus_user_text(up_payload.get("messages") or [])
-        self._inc("code_checks")
-        ver = run_r5_verification(prompt_text, code, timeout_s=self.cfg.code_timeout_s)
-        if ver.sandbox_skipped_reason:
-            self._inc("code_sandbox_blocked")
-            return resp, {"X-TSI-Verified": "sandbox_blocked"}, []
-        if ver.passed:
-            return resp, {"X-TSI-Verified": "pass"}, []
-
-        if max_repairs <= 0:
-            return resp, {"X-TSI-Verified": "fail_no_repair"}, []
-
-        orig_syn, _, _ = audit_python_ast_safety_ex(code, allow_stdin_io=True)
         best_resp = resp
-        best_rank = (0, ver.passed_checks, 1 if orig_syn else 0)
+        best_rank = (0, initial_ver.passed_checks, 1 if orig_syn else 0)
         cur_content = content
-        cur_err = ver.error or "Unknown execution error"
+        cur_err = initial_ver.error or "Unknown execution error"
         usages: list[dict[str, Any]] = []
         last_fail_reason = "repair_unverified_fallback"
 
@@ -1800,19 +2643,23 @@ class TSIEngine:
                 usages.append(rep_resp["usage"])
 
             rep_content = _extract_response_content(rep_resp)
-            rep_code = extract_python_code(rep_content)
-            if not rep_code:
+            rep_art = extract_code_artifact(rep_content)
+            if rep_art is None:
                 last_fail_reason = "repair_empty_fallback"
                 break
 
-            ver_next = run_r5_verification(prompt_text, rep_code, timeout_s=self.cfg.code_timeout_s)
+            ver_next = run_code_verification(prompt_text, rep_content, timeout_s=self.cfg.code_timeout_s)
             if ver_next.passed and not ver_next.sandbox_skipped_reason:
                 self._inc("code_repairs_accepted")
                 hdrs = {"X-TSI-Verified": "repaired_pass", "X-TSI-Repair-Turns": str(attempt)}
                 return rep_resp, hdrs, usages
 
-            rep_syn, _, rep_unsafe = audit_python_ast_safety_ex(rep_code, allow_stdin_io=True)
-            cand_rank = (0, ver_next.passed_checks, 1 if (rep_syn and rep_unsafe is None) else 0)
+            if rep_art.language == "python":
+                rep_syn, _, rep_unsafe = audit_python_ast_safety_ex(rep_art.code, allow_stdin_io=True)
+                syn_flag = 1 if (rep_syn and rep_unsafe is None) else 0
+            else:
+                syn_flag = 1 if ver_next.passed_checks > 0 else 0
+            cand_rank = (0, ver_next.passed_checks, syn_flag)
             if cand_rank > best_rank:
                 best_rank = cand_rank
                 best_resp = rep_resp
@@ -1827,6 +2674,79 @@ class TSIEngine:
 
         self._inc("fallbacks")
         return resp, {"X-TSI-Verified": last_fail_reason}, usages
+
+    def _maybe_verify_and_repair_code(
+        self,
+        up_payload: dict[str, Any],
+        resp: dict[str, Any],
+        *,
+        max_repairs: int = 1,
+        auth_header: str | None,
+    ) -> tuple[dict[str, Any], dict[str, str], list[dict[str, Any]]]:
+        content = _extract_response_content(resp)
+        art = extract_code_artifact(content)
+        if art is None:
+            return resp, {"X-TSI-Verified": "skipped_no_code"}, []
+
+        prompt_text = _extract_focus_user_text(up_payload.get("messages") or [])
+        self._inc("code_checks")
+        ver = run_code_verification(prompt_text, content, timeout_s=self.cfg.code_timeout_s)
+        if ver.sandbox_skipped_reason:
+            self._inc("code_sandbox_blocked")
+            return resp, {"X-TSI-Verified": "sandbox_blocked"}, []
+        if ver.passed:
+            return resp, {"X-TSI-Verified": "pass"}, []
+
+        if max_repairs <= 0:
+            return resp, {"X-TSI-Verified": "fail_no_repair"}, []
+
+        return self._run_targeted_code_repairs(
+            up_payload,
+            resp,
+            initial_ver=ver,
+            prompt_text=prompt_text,
+            max_repairs=max_repairs,
+            auth_header=auth_header,
+        )
+
+    def _maybe_verify_think_math(
+        self,
+        up_payload: dict[str, Any],
+        resp: dict[str, Any],
+        *,
+        auth_header: str | None,
+    ) -> tuple[dict[str, Any], dict[str, str], list[dict[str, Any]]]:
+        """Grace CPU sidecar `<think>` micro-arithmetic verifier (<5 ms) with 1 fast correction pass."""
+        reasoning = _extract_response_reasoning(resp)
+        content = _extract_response_content(resp)
+        scan = reasoning if reasoning else content
+        if not scan:
+            return resp, {}, []
+
+        rep = verify_thinking_arithmetic(scan)
+        if rep.claims_checked == 0:
+            return resp, {}, []
+        self._inc("think_math_checks", rep.claims_checked)
+        if rep.all_passed:
+            return resp, {"X-TSI-Think-Math": f"pass({rep.passed_count})"}, []
+
+        hint = format_math_correction_hint(rep)
+        if not hint:
+            return resp, {}, []
+        self._inc("think_math_repairs")
+        fix_payload = dict(up_payload)
+        fix_msgs = [dict(m) for m in (up_payload.get("messages") or [])]
+        fix_msgs.append({"role": "assistant", "content": content})
+        fix_msgs.append({"role": "user", "content": hint})
+        fix_payload["messages"] = fix_msgs
+        try:
+            st, fixed_resp = self._upstream_call(fix_payload, auth_header, self.cfg.repair_timeout_s)
+            if st == 200 and isinstance(fixed_resp, dict) and fixed_resp.get("choices"):
+                usages = [fixed_resp["usage"]] if isinstance(fixed_resp.get("usage"), dict) else []
+                return fixed_resp, {"X-TSI-Think-Math": f"repaired(failed={rep.failed_count})"}, usages
+        except Exception:
+            pass
+        return resp, {"X-TSI-Think-Math": f"mismatch(failed={rep.failed_count})"}, []
 
     def _maybe_verify_and_repair_constraints(
         self,
@@ -1889,24 +2809,55 @@ class TSIEngine:
         resp: dict[str, Any],
         *,
         max_repairs: int = 2,
+        se_prep: SearchEvoPrepared | None = None,
+        enable_cache_guard: bool = False,
         auth_header: str | None,
     ) -> tuple[dict[str, Any], dict[str, str], list[dict[str, Any]]]:
         tools = up_payload.get("tools") or up_payload.get("functions")
         msg = (resp.get("choices") or [{}])[0].get("message") or {}
         tcs = msg.get("tool_calls")
+        usages: list[dict[str, Any]] = []
+        extra_hdrs: dict[str, str] = {}
+
+        # SearchEvo L4: intercept redundant already-cached idempotent retrieval calls before wasting a turn!
+        if enable_cache_guard and tcs:
+            blocked_sigs = se_prep.loop.blocked_signatures if se_prep is not None else frozenset()
+            guard_dec = self.searchevo.inspect_emitted_tool_calls(tcs, tools, blocked_signatures=blocked_sigs)
+            if guard_dec.cached_hits:
+                extra_hdrs["X-TSI-Cache-Hits"] = str(len(guard_dec.cached_hits))
+            if guard_dec.all_calls_redundant and guard_dec.repair_prompt_note:
+                rep_payload = dict(up_payload)
+                rep_msgs = [dict(m) for m in (up_payload.get("messages") or [])]
+                rep_msgs.append({"role": "user", "content": guard_dec.repair_prompt_note})
+                rep_payload["messages"] = rep_msgs
+                try:
+                    st_l, resp_l = self._upstream_call(rep_payload, auth_header, self.cfg.repair_timeout_s)
+                    if st_l == 200 and isinstance(resp_l, dict) and resp_l.get("choices"):
+                        if isinstance(resp_l.get("usage"), dict):
+                            usages.append(resp_l["usage"])
+                        resp = resp_l
+                        msg = (resp.get("choices") or [{}])[0].get("message") or {}
+                        tcs = msg.get("tool_calls")
+                        extra_hdrs["X-TSI-Loop-Intercepted"] = str(len(guard_dec.cached_hits))
+                        if not tcs:
+                            extra_hdrs.setdefault("X-TSI-Tool-Schema", "cache_resolved")
+                            return resp, extra_hdrs, usages
+                except Exception:
+                    pass
+
         chk = validate_tool_calls_against_schemas(tcs, tools)
         if not chk.checked:
-            return resp, {}, []
+            return resp, extra_hdrs, usages
 
         self._inc("tool_schema_checks")
         if chk.passed:
-            return resp, {"X-TSI-Tool-Schema": "pass"}, []
+            extra_hdrs["X-TSI-Tool-Schema"] = "pass"
+            return resp, extra_hdrs, usages
 
         best_resp = resp
         best_errs = len(chk.errors)
         cur_msg = msg
         cur_errs = chk.errors
-        usages: list[dict[str, Any]] = []
 
         for _ in range(max_repairs):
             self._inc("tool_schema_repairs_triggered")
@@ -1931,7 +2882,8 @@ class TSIEngine:
             chk2 = validate_tool_calls_against_schemas(rep_tcs, tools)
             if chk2.passed:
                 self._inc("tool_schema_repairs_accepted")
-                return rep_resp, {"X-TSI-Tool-Schema": "repaired_pass"}, usages
+                extra_hdrs["X-TSI-Tool-Schema"] = "repaired_pass"
+                return rep_resp, extra_hdrs, usages
             if len(chk2.errors) < best_errs:
                 best_errs = len(chk2.errors)
                 best_resp = rep_resp
@@ -1940,7 +2892,8 @@ class TSIEngine:
 
         if best_resp is not resp:
             self._inc("tool_schema_repairs_accepted")
-        return best_resp, {"X-TSI-Tool-Schema": f"fallback(errors={best_errs})"}, usages
+        extra_hdrs["X-TSI-Tool-Schema"] = f"fallback(errors={best_errs})"
+        return best_resp, extra_hdrs, usages
 
 
 # ============================================================================
@@ -2218,9 +3171,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--verify-code", dest="verify_code", action="store_true", default=True, help="Enable sandboxed Python syntax/runtime verification on -tsi")
     ap.add_argument("--no-verify-code", dest="verify_code", action="store_false", help="Disable code verification by default on -tsi")
     ap.add_argument("--code-timeout", type=float, default=2.5, help="Sandbox timeout seconds per code verification")
+    ap.add_argument("--parallel-code-k", type=int, default=3, help="Parallel first-pass candidate count on -r5 / -code-fast (default: 3)")
     ap.add_argument("--max-repair-turns", type=int, default=1, help="Default bounded repair turns on -tsi-code (default: 1; -r5 uses 4)")
     ap.add_argument("--k", type=int, default=1, help="Default parallel self-consistency sample count on -tsi (e.g. --k 3)")
     ap.add_argument("--vote-temperature", type=float, default=0.6, help="Sampling temperature for parallel voting")
+    ap.add_argument("--deepconf-abort-threshold", type=float, default=0.18, help="Consilience DeepConf sliding-window early-abort threshold")
+    ap.add_argument("--long-context-anchor-tokens", type=int, default=16_000, help="Token threshold for SearchEvo L3 Lost-in-the-Middle context anchoring")
+    ap.add_argument("--verify-think-math", action="store_true", default=False, help="Enable Grace CPU <think> micro-arithmetic verifier on opt-in modes")
     ap.add_argument("--compact-context", action="store_true", default=False, help="Enable SIM sticky compaction by default on -tsi")
     ap.add_argument("--emergency-tokens", type=int, default=750_000, help="SIM compaction emergency token ceiling (default 750,000 for 1M ctx)")
     ap.add_argument("--recompact-min-new-turns", type=int, default=20, help="SIM compaction anti-thrash min new turns")
@@ -2240,8 +3197,12 @@ def main(argv: list[str] | None = None) -> None:
         complexity_threshold=args.complexity_threshold,
         verify_code=args.verify_code,
         code_timeout_s=args.code_timeout,
+        parallel_code_k=max(1, args.parallel_code_k),
         default_k=max(1, args.k),
         vote_temperature=args.vote_temperature,
+        deepconf_abort_threshold=args.deepconf_abort_threshold,
+        long_context_anchor_tokens=args.long_context_anchor_tokens,
+        verify_think_math=args.verify_think_math,
         compact_context_on_tsi=args.compact_context,
         compaction_cfg=CompactionConfig(
             max_emergency_tokens=args.emergency_tokens,

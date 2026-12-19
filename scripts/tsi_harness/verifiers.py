@@ -25,9 +25,11 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable
 
 # ============================================================================
@@ -718,6 +720,10 @@ def run_r5_verification(
         "PYTHONIOENCODING": "utf-8",
         "LC_ALL": "C.UTF-8",
     }
+    if os.name == "nt":
+        sys_root = os.environ.get("SYSTEMROOT") or os.environ.get("SystemRoot")
+        if sys_root:
+            clean_env["SYSTEMROOT"] = sys_root
     cpu_lim = max(1, int(math.ceil(timeout_s)) + 1)
     with tempfile.TemporaryDirectory(prefix="tsi_r5_") as tmpdir:
         try:
@@ -1338,4 +1344,634 @@ def validate_tool_calls_against_schemas(
             errors.append(f"tool_calls[{idx}] '{name}': {se}")
 
     return ToolSchemaValidationResult(checked=True, passed=len(errors) == 0, errors=tuple(errors))
+
+
+# ============================================================================
+# 4. Multi-Language JS / HTML / WebGL Static & Syntax Verifiers (Wave 5)
+# ============================================================================
+
+
+@dataclass(frozen=True)
+class CodeArtifact:
+    """Extracted verifiable code artifact from a model completion."""
+
+    language: str  # "python" | "javascript" | "html"
+    code: str
+    has_webgl: bool = False
+
+
+_PY_BLOCK_RE = re.compile(r"```(?:python|py)\s*\n([\s\S]*?)```", re.IGNORECASE)
+_HTML_BLOCK_RE = re.compile(r"```(?:html|htm)\s*\n([\s\S]*?)```", re.IGNORECASE)
+_JS_BLOCK_RE = re.compile(r"```(?:javascript|js|mjs|cjs)\s*\n([\s\S]*?)```", re.IGNORECASE)
+_GENERIC_FENCE_RE = re.compile(r"```([a-zA-Z0-9_+-]*)\s*\n([\s\S]*?)```")
+
+_WEBGL_CUE_RE = re.compile(
+    r"(?:\bwebgl2?\b|\bTHREE\.\w+|\bgl_Position\b|\bgl_FragColor\b|"
+    r"\bcreateShader\b|\bshaderSource\b|\bWebGLRenderer\b|<canvas\b|"
+    r"\bgetContext\s*\(\s*['\"](?:webgl2?|experimental-webgl|2d|webgpu)['\"]\s*\))",
+    re.IGNORECASE,
+)
+
+
+def extract_code_artifact(text: str) -> CodeArtifact | None:
+    """Extract a verifiable Python, HTML/WebGL, or JavaScript code artifact from text."""
+    if not text or not text.strip():
+        return None
+
+    py_blocks = [b.strip() for b in _PY_BLOCK_RE.findall(text) if b.strip()]
+    if py_blocks:
+        return CodeArtifact(language="python", code="\n\n".join(py_blocks), has_webgl=False)
+
+    html_blocks = [b.strip() for b in _HTML_BLOCK_RE.findall(text) if b.strip()]
+    if html_blocks:
+        joined = max(html_blocks, key=len)
+        return CodeArtifact(language="html", code=joined, has_webgl=bool(_WEBGL_CUE_RE.search(joined)))
+
+    js_blocks = [b.strip() for b in _JS_BLOCK_RE.findall(text) if b.strip()]
+    if js_blocks:
+        joined = "\n\n".join(js_blocks)
+        return CodeArtifact(language="javascript", code=joined, has_webgl=bool(_WEBGL_CUE_RE.search(joined)))
+
+    # Check unlabeled code fences only when language is unambiguously identifiable
+    for lang, body in _GENERIC_FENCE_RE.findall(text):
+        lclean = lang.strip().lower()
+        b = body.strip()
+        if not b:
+            continue
+        if lclean:
+            # Explicit non-supported language fence (e.g. rust/sql/json/cpp)
+            return None
+        if re.search(r"(?i)^\s*(?:<!doctype\s+html|<html\b|<canvas\b|<script\b)", b):
+            return CodeArtifact(language="html", code=b, has_webgl=bool(_WEBGL_CUE_RE.search(b)))
+        if re.search(r"(?m)^\s*(?:def |async def |class |import |from \w+ import )", b):
+            return CodeArtifact(language="python", code=b, has_webgl=False)
+        if re.search(r"(?m)^\s*(?:function\s+\w+|const\s+\w+\s*=|let\s+\w+\s*=|export\s+(?:default|function|const))", b):
+            return CodeArtifact(language="javascript", code=b, has_webgl=bool(_WEBGL_CUE_RE.search(b)))
+
+    stripped = text.strip()
+    if re.match(r"(?i)^(?:<!doctype\s+html|<html\b)", stripped):
+        return CodeArtifact(language="html", code=stripped, has_webgl=bool(_WEBGL_CUE_RE.search(stripped)))
+    if stripped.startswith(("def ", "async def ", "class ", "from ", "import ")):
+        return CodeArtifact(language="python", code=stripped, has_webgl=False)
+    return None
+
+
+_REGEX_PREV_KEYWORDS = frozenset(
+    {
+        "return",
+        "case",
+        "throw",
+        "in",
+        "of",
+        "typeof",
+        "void",
+        "delete",
+        "new",
+        "yield",
+        "await",
+        "else",
+        "do",
+    }
+)
+_REGEX_PREV_CHARS = frozenset("=(,[{:;!?&|+-*%^~<>")
+
+
+def check_js_structural_syntax(js_code: str) -> tuple[bool, str | None]:
+    """Fast pure-Python lexer-based JS syntax & bracket/string/comment balance checker (<1 ms)."""
+    if not js_code or not js_code.strip():
+        return False, "SyntaxError: empty JavaScript source"
+
+    n = len(js_code)
+    i = 0
+    line = 1
+    stack: list[tuple[str, int]] = []
+    # Track template literal nesting (`...${ ... }...`)
+    tpl_brace_depths: list[int] = []
+    match_open = {")": "(", "]": "[", "}": "{"}
+    last_sig_char = ""
+    last_word = ""
+
+    while i < n:
+        ch = js_code[i]
+        nxt = js_code[i + 1] if i + 1 < n else ""
+
+        if ch == "\n":
+            line += 1
+            i += 1
+            continue
+        if ch in " \t\r\f\v":
+            i += 1
+            continue
+
+        # Line comment //
+        if ch == "/" and nxt == "/":
+            i += 2
+            while i < n and js_code[i] != "\n":
+                i += 1
+            continue
+
+        # Block comment /* ... */
+        if ch == "/" and nxt == "*":
+            start_line = line
+            i += 2
+            closed = False
+            while i + 1 < n:
+                if js_code[i] == "\n":
+                    line += 1
+                if js_code[i] == "*" and js_code[i + 1] == "/":
+                    i += 2
+                    closed = True
+                    break
+                i += 1
+            if not closed:
+                return False, f"SyntaxError line {start_line}: unterminated block comment /*"
+            continue
+
+        # Single or double quoted string
+        if ch in ("'", '"'):
+            quote = ch
+            start_line = line
+            i += 1
+            closed = False
+            while i < n:
+                c = js_code[i]
+                if c == "\\":
+                    i += 2
+                    continue
+                if c == "\n":
+                    return False, f"SyntaxError line {start_line}: unterminated string literal ({quote})"
+                if c == quote:
+                    i += 1
+                    closed = True
+                    break
+                i += 1
+            if not closed:
+                return False, f"SyntaxError line {start_line}: unterminated string literal ({quote})"
+            last_sig_char = quote
+            last_word = ""
+            continue
+
+        # Template literal `...`
+        if ch == "`":
+            start_line = line
+            i += 1
+            closed = False
+            while i < n:
+                c = js_code[i]
+                if c == "\\":
+                    if i + 1 < n and js_code[i + 1] == "\n":
+                        line += 1
+                    i += 2
+                    continue
+                if c == "\n":
+                    line += 1
+                    i += 1
+                    continue
+                if c == "$" and i + 1 < n and js_code[i + 1] == "{":
+                    stack.append(("{", line))
+                    tpl_brace_depths.append(len(stack))
+                    i += 2
+                    closed = True  # resumes on matching '}'
+                    last_sig_char = "{"
+                    last_word = ""
+                    break
+                if c == "`":
+                    i += 1
+                    closed = True
+                    last_sig_char = "`"
+                    last_word = ""
+                    break
+                i += 1
+            if not closed:
+                return False, f"SyntaxError line {start_line}: unterminated template literal (`)"
+            continue
+
+        # Regex literal heuristic: `/` after operator, opening delimiter, or keyword
+        if ch == "/" and (not last_sig_char or last_sig_char in _REGEX_PREV_CHARS or last_word in _REGEX_PREV_KEYWORDS):
+            start_line = line
+            j = i + 1
+            in_class = False
+            closed = False
+            while j < n:
+                c = js_code[j]
+                if c == "\n":
+                    break
+                if c == "\\":
+                    j += 2
+                    continue
+                if c == "[":
+                    in_class = True
+                elif c == "]":
+                    in_class = False
+                elif c == "/" and not in_class:
+                    j += 1
+                    while j < n and js_code[j].isalpha():
+                        j += 1
+                    closed = True
+                    break
+                j += 1
+            if closed:
+                i = j
+                last_sig_char = "/"
+                last_word = ""
+                continue
+
+        # Identifiers / keywords
+        if ch.isalpha() or ch in ("_", "$"):
+            j = i + 1
+            while j < n and (js_code[j].isalnum() or js_code[j] in ("_", "$")):
+                j += 1
+            last_word = js_code[i:j]
+            last_sig_char = js_code[j - 1]
+            i = j
+            continue
+
+        # Brackets
+        if ch in "([{":
+            stack.append((ch, line))
+            last_sig_char = ch
+            last_word = ""
+            i += 1
+            continue
+
+        if ch in ")]}":
+            if not stack:
+                return False, f"SyntaxError line {line}: unmatched closing '{ch}'"
+            top, open_line = stack[-1]
+            if top != match_open[ch]:
+                return False, f"SyntaxError line {line}: mismatched '{ch}' (expected closing for '{top}' from line {open_line})"
+            # Resume template literal if this '}' closes `${...}`
+            if ch == "}" and tpl_brace_depths and len(stack) == tpl_brace_depths[-1]:
+                stack.pop()
+                tpl_brace_depths.pop()
+                start_line = line
+                i += 1
+                closed = False
+                while i < n:
+                    c = js_code[i]
+                    if c == "\\":
+                        if i + 1 < n and js_code[i + 1] == "\n":
+                            line += 1
+                        i += 2
+                        continue
+                    if c == "\n":
+                        line += 1
+                        i += 1
+                        continue
+                    if c == "$" and i + 1 < n and js_code[i + 1] == "{":
+                        stack.append(("{", line))
+                        tpl_brace_depths.append(len(stack))
+                        i += 2
+                        closed = True
+                        last_sig_char = "{"
+                        last_word = ""
+                        break
+                    if c == "`":
+                        i += 1
+                        closed = True
+                        last_sig_char = "`"
+                        last_word = ""
+                        break
+                    i += 1
+                if not closed:
+                    return False, f"SyntaxError line {start_line}: unterminated template literal after interpolation"
+                continue
+
+            stack.pop()
+            last_sig_char = ch
+            last_word = ""
+            i += 1
+            continue
+
+        last_sig_char = ch
+        last_word = ""
+        i += 1
+
+    if stack:
+        top, open_line = stack[-1]
+        return False, f"SyntaxError line {open_line}: unclosed '{top}'"
+
+    # Check common malformed statement patterns
+    m_empty_cond = re.search(r"\b(?:if|while)\s*\(\s*\)", js_code)
+    if m_empty_cond:
+        ln = js_code[: m_empty_cond.start()].count("\n") + 1
+        return False, f"SyntaxError line {ln}: empty condition in '{m_empty_cond.group(0)}'"
+
+    return True, None
+
+
+_ESM_CUE_RE = re.compile(
+    r"(?m)^\s*(?:import\s+(?:[\w*{}\s,]+\s+from\s+)?['\"]|export\s+(?:default|const|let|var|function|class|\{))"
+)
+
+
+def verify_js_syntax(
+    js_code: str,
+    *,
+    timeout_s: float = 2.0,
+    prefer_node: bool = True,
+) -> R5VerificationResult:
+    """Verify JavaScript syntax via structural scanner + `node --check` (zero execution)."""
+    ok_struct, err_struct = check_js_structural_syntax(js_code)
+    if not ok_struct:
+        return R5VerificationResult(
+            checked=True,
+            passed=False,
+            passed_checks=0,
+            total_checks=2 if prefer_node else 1,
+            error=err_struct,
+            code=js_code,
+        )
+
+    node_bin = shutil.which("node") if prefer_node else None
+    if not node_bin:
+        return R5VerificationResult(
+            checked=True,
+            passed=True,
+            passed_checks=1,
+            total_checks=1,
+            code=js_code,
+        )
+
+    ext = ".mjs" if _ESM_CUE_RE.search(js_code) else ".js"
+    clean_env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin")}
+    if os.name == "nt":
+        for k in ("SYSTEMROOT", "SystemRoot", "COMSPEC"):
+            v = os.environ.get(k)
+            if v:
+                clean_env[k] = v
+
+    with tempfile.TemporaryDirectory(prefix="tsi_js_") as tmpdir:
+        script_path = os.path.join(tmpdir, f"candidate{ext}")
+        with open(script_path, "w", encoding="utf-8") as fh:
+            fh.write(js_code)
+        try:
+            proc = subprocess.run(
+                [node_bin, "--check", script_path],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                cwd=tmpdir,
+                env=clean_env,
+                timeout=max(0.2, float(timeout_s)),
+            )
+        except subprocess.TimeoutExpired:
+            return R5VerificationResult(
+                checked=True,
+                passed=False,
+                passed_checks=1,
+                total_checks=2,
+                error=f"TimeoutError: node --check exceeded {timeout_s:.1f}s",
+                timed_out=True,
+                code=js_code,
+            )
+        except Exception:
+            return R5VerificationResult(
+                checked=True,
+                passed=True,
+                passed_checks=1,
+                total_checks=1,
+                code=js_code,
+            )
+
+    if proc.returncode == 0:
+        return R5VerificationResult(
+            checked=True,
+            passed=True,
+            passed_checks=2,
+            total_checks=2,
+            code=js_code,
+        )
+    err_text = (proc.stderr.decode("utf-8", "replace") or proc.stdout.decode("utf-8", "replace")).strip()
+    if len(err_text) > 1200:
+        err_text = err_text[-1200:]
+    return R5VerificationResult(
+        checked=True,
+        passed=False,
+        passed_checks=1,
+        total_checks=2,
+        error=f"JavaScript syntax check failed:\n{err_text}",
+        code=js_code,
+    )
+
+
+_SCRIPT_TAG_RE = re.compile(r"<script\b([^>]*)>([\s\S]*?)</script>", re.IGNORECASE)
+_STYLE_OPEN_RE = re.compile(r"<style\b[^>]*>", re.IGNORECASE)
+_STYLE_CLOSE_RE = re.compile(r"</style\s*>", re.IGNORECASE)
+_SCRIPT_OPEN_RE = re.compile(r"<script\b[^>]*>", re.IGNORECASE)
+_SCRIPT_CLOSE_RE = re.compile(r"</script\s*>", re.IGNORECASE)
+_HTML_ID_ATTR_RE = re.compile(r"""\bid\s*=\s*(?:["']([^"']+)["']|([^\s>]+))""", re.IGNORECASE)
+_JS_GET_BY_ID_RE = re.compile(r"""document\.getElementById\(\s*['"]([A-Za-z0-9_\-:]+)['"]\s*\)""")
+_JS_GET_CONTEXT_RE = re.compile(r"""\.getContext\(\s*['"]([^'"]+)['"]""")
+_VALID_CANVAS_CONTEXTS = frozenset({"2d", "webgl", "webgl2", "experimental-webgl", "bitmaprenderer", "webgpu"})
+_GLSL_TPL_RE = re.compile(r"`([^`]*\bvoid\s+main\s*\(\s*\)[\s\S]*?)`")
+
+
+def _audit_glsl_shader(src: str, kind_hint: str = "") -> list[str]:
+    """Static GLSL vertex/fragment shader syntax & contract audit."""
+    errs: list[str] = []
+    s = src.strip()
+    if not s:
+        return ["empty GLSL shader source"]
+
+    # Check balanced braces/parens/brackets (ignoring // and /* */ comments)
+    no_comments = re.sub(r"/\*[\s\S]*?\*/", "", s)
+    no_comments = re.sub(r"//[^\n]*", "", no_comments)
+    stack: list[str] = []
+    match = {")": "(", "]": "[", "}": "{"}
+    for ch in no_comments:
+        if ch in "([{":
+            stack.append(ch)
+        elif ch in ")]}":
+            if not stack or stack[-1] != match[ch]:
+                errs.append(f"GLSL shader has mismatched '{ch}'")
+                break
+            stack.pop()
+    if stack and not errs:
+        errs.append(f"GLSL shader has unclosed '{stack[-1]}'")
+
+    if not re.search(r"\bvoid\s+main\s*\(", no_comments):
+        errs.append("GLSL shader missing 'void main()' entrypoint")
+
+    # Preprocessor #if / #endif balance
+    n_if = len(re.findall(r"(?m)^\s*#\s*if(?:n?def)?\b", no_comments))
+    n_endif = len(re.findall(r"(?m)^\s*#\s*endif\b", no_comments))
+    if n_if != n_endif:
+        errs.append(f"GLSL preprocessor mismatch: {n_if} #if/#ifdef vs {n_endif} #endif")
+
+    low_hint = kind_hint.lower()
+    if "vert" in low_hint and "gl_Position" not in no_comments:
+        errs.append("GLSL vertex shader never assigns gl_Position")
+    if "frag" in low_hint:
+        has_frag_out = ("gl_FragColor" in no_comments) or bool(re.search(r"\bout\s+vec4\b", no_comments))
+        if not has_frag_out:
+            errs.append("GLSL fragment shader missing gl_FragColor or 'out vec4' output")
+    return errs
+
+
+def verify_html_webgl(
+    html_code: str,
+    *,
+    timeout_s: float = 2.0,
+    prefer_node: bool = True,
+) -> R5VerificationResult:
+    """Static DOM, inline-JS (`node --check`), and WebGL/GLSL audit for HTML/3D/Voxel code."""
+    if not html_code or not html_code.strip():
+        return R5VerificationResult(checked=True, passed=False, total_checks=1, error="Empty HTML document", code=html_code)
+
+    errors: list[str] = []
+    total_checks = 0
+    passed_checks = 0
+
+    # 1. Core tag balance (<script>, <style>)
+    total_checks += 1
+    n_so, n_sc = len(_SCRIPT_OPEN_RE.findall(html_code)), len(_SCRIPT_CLOSE_RE.findall(html_code))
+    n_sto, n_stc = len(_STYLE_OPEN_RE.findall(html_code)), len(_STYLE_CLOSE_RE.findall(html_code))
+    if n_so != n_sc:
+        errors.append(f"HTML unbalanced <script> tags: {n_so} open vs {n_sc} close")
+    elif n_sto != n_stc:
+        errors.append(f"HTML unbalanced <style> tags: {n_sto} open vs {n_stc} close")
+    else:
+        passed_checks += 1
+
+    # 2. Extract and validate inline <script> blocks (JS, JSON, GLSL shaders)
+    all_js_parts: list[str] = []
+    shader_blocks: list[tuple[str, str]] = []
+    for idx, m in enumerate(_SCRIPT_TAG_RE.finditer(html_code), 1):
+        attrs = m.group(1) or ""
+        body = m.group(2) or ""
+        if re.search(r"\bsrc\s*=", attrs, re.IGNORECASE):
+            continue
+        type_m = re.search(r"""\btype\s*=\s*['"]([^'"]+)['"]""", attrs, re.IGNORECASE)
+        stype = type_m.group(1).strip().lower() if type_m else ""
+        if stype in ("application/json", "importmap"):
+            total_checks += 1
+            try:
+                json.loads(body)
+                passed_checks += 1
+            except Exception as exc:
+                errors.append(f"Inline <script type={stype!r}> #{idx} invalid JSON: {exc}")
+            continue
+        if "shader" in stype or "glsl" in stype:
+            shader_blocks.append((stype, body))
+            continue
+        if stype and stype not in ("text/javascript", "application/javascript", "module"):
+            continue
+        if body.strip():
+            total_checks += 1
+            all_js_parts.append(body)
+            js_res = verify_js_syntax(body, timeout_s=timeout_s, prefer_node=prefer_node)
+            if js_res.passed:
+                passed_checks += 1
+            else:
+                errors.append(f"Inline <script> #{idx}: {js_res.error}")
+
+    joined_js = "\n".join(all_js_parts)
+
+    # 3. DOM ID cross-reference check for static getElementById('...') calls
+    html_no_scripts = _SCRIPT_TAG_RE.sub("", html_code)
+    declared_ids = {m.group(1) or m.group(2) for m in _HTML_ID_ATTR_RE.finditer(html_no_scripts)}
+    # Also accept IDs created dynamically in JS via .id = 'foo' or setAttribute('id', 'foo')
+    for dm in re.finditer(r"""(?:\.id\s*=\s*|setAttribute\(\s*['"]id['"]\s*,\s*)['"]([A-Za-z0-9_\-:]+)['"]""", joined_js):
+        declared_ids.add(dm.group(1))
+    referenced_ids = list(dict.fromkeys(_JS_GET_BY_ID_RE.findall(joined_js)))
+    if referenced_ids:
+        total_checks += 1
+        missing_ids = [rid for rid in referenced_ids if rid not in declared_ids]
+        if missing_ids:
+            errors.append(f"DOM reference error: getElementById({missing_ids!r}) has no matching id=... element in HTML")
+        else:
+            passed_checks += 1
+
+    # 4. WebGL / Canvas / 3D / Voxel static contract checks
+    is_webgl = bool(_WEBGL_CUE_RE.search(html_code))
+    if is_webgl:
+        total_checks += 1
+        has_canvas = bool(
+            re.search(r"<canvas\b", html_no_scripts, re.IGNORECASE)
+            or re.search(r"""createElement\(\s*['"]canvas['"]\s*\)""", joined_js, re.IGNORECASE)
+            or "WebGLRenderer" in joined_js
+        )
+        if not has_canvas:
+            errors.append("WebGL/3D HTML missing <canvas> element or dynamic canvas/WebGLRenderer creation")
+        else:
+            passed_checks += 1
+
+        ctx_names = _JS_GET_CONTEXT_RE.findall(joined_js)
+        if ctx_names:
+            total_checks += 1
+            bad_ctx = [c for c in ctx_names if c not in _VALID_CANVAS_CONTEXTS]
+            if bad_ctx:
+                errors.append(f"Invalid canvas getContext() name(s): {bad_ctx!r}")
+            else:
+                passed_checks += 1
+
+        # Audit GLSL shaders in <script type="x-shader/..."> and inline template literals
+        for sm in _GLSL_TPL_RE.finditer(joined_js):
+            body = sm.group(1)
+            hint = "vertex" if "gl_Position" in body else ("fragment" if ("gl_FragColor" in body or "out vec4" in body) else "")
+            shader_blocks.append((hint, body))
+
+        for s_idx, (hint, sh_src) in enumerate(shader_blocks, 1):
+            total_checks += 1
+            sh_errs = _audit_glsl_shader(sh_src, kind_hint=hint)
+            if sh_errs:
+                errors.append(f"GLSL shader #{s_idx} ({hint or 'generic'}): " + "; ".join(sh_errs))
+            else:
+                passed_checks += 1
+
+    return R5VerificationResult(
+        checked=True,
+        passed=len(errors) == 0,
+        passed_checks=passed_checks,
+        total_checks=max(1, total_checks),
+        error="\n".join(errors) if errors else None,
+        code=html_code,
+    )
+
+
+def run_code_verification(
+    prompt_text: str,
+    response_text: str,
+    *,
+    timeout_s: float = 2.5,
+    allow_stdin_io: bool = True,
+    prefer_node: bool = True,
+) -> R5VerificationResult:
+    """Unified execution/syntax verifier across Python, HTML/WebGL, and JavaScript."""
+    art = extract_code_artifact(response_text)
+    if art is None:
+        return R5VerificationResult(checked=False, passed=True, passed_checks=0, total_checks=0, code="")
+    if art.language == "python":
+        return run_r5_verification(
+            prompt_text,
+            art.code,
+            timeout_s=timeout_s,
+            allow_stdin_io=allow_stdin_io,
+        )
+    if art.language == "html":
+        return verify_html_webgl(art.code, timeout_s=timeout_s, prefer_node=prefer_node)
+    return verify_js_syntax(art.code, timeout_s=timeout_s, prefer_node=prefer_node)
+
+
+def verify_candidates_parallel(
+    prompt_text: str,
+    candidates: list[str],
+    *,
+    timeout_s: float = 2.5,
+    max_workers: int | None = None,
+    prefer_node: bool = True,
+) -> list[R5VerificationResult]:
+    """Run code verification across multiple candidates simultaneously on idle CPU cores."""
+    if not candidates:
+        return []
+    if len(candidates) == 1:
+        return [run_code_verification(prompt_text, candidates[0], timeout_s=timeout_s, prefer_node=prefer_node)]
+    workers = max(1, min(len(candidates), max_workers or (os.cpu_count() or 4)))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futs = [
+            pool.submit(run_code_verification, prompt_text, cand, timeout_s=timeout_s, prefer_node=prefer_node)
+            for cand in candidates
+        ]
+        return [f.result() for f in futs]
+
 

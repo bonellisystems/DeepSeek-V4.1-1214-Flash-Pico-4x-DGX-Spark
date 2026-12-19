@@ -33,6 +33,8 @@ if str(_THIS_DIR) not in sys.path:
     sys.path.insert(0, str(_THIS_DIR))
 
 import compaction as comp_mod  # noqa: E402
+import cpu_sidecar as sidecar_mod  # noqa: E402
+import searchevo as searchevo_mod  # noqa: E402
 import tsi_proxy as tsi_mod  # noqa: E402
 import verifiers as ver_mod  # noqa: E402
 from compaction import (  # noqa: E402
@@ -95,7 +97,7 @@ def _mk_completion(
 
 class TestZeroContaminationAndRouting(unittest.TestCase):
     def test_zero_benchmark_contamination_in_harness_sources(self) -> None:
-        """Static audit: tsi_proxy.py and compaction.py contain zero benchmark names/eval hacks."""
+        """Static audit: all tsi_harness modules contain zero benchmark names/eval hacks or OpSec leaks."""
         forbidden_tokens = [
             "humaneval",
             "mbpp",
@@ -112,13 +114,31 @@ class TestZeroContaminationAndRouting(unittest.TestCase):
             "inspect_evals",
         ]
         forbidden_tokens.extend(["ifeval", "mmlu", "apps-competition"])
-        for mod_path in (Path(tsi_mod.__file__), Path(comp_mod.__file__), Path(ver_mod.__file__)):
+        import re as _re
+
+        opsec_res = [
+            _re.compile(r"\b192\.168\.\d{1,3}\.\d{1,3}\b"),
+            _re.compile(r"\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"),
+            _re.compile(r"(?i)(?:/home/|c:\\users\\)[a-z0-9_.-]+"),
+        ]
+        for mod_path in (
+            Path(tsi_mod.__file__),
+            Path(comp_mod.__file__),
+            Path(ver_mod.__file__),
+            Path(searchevo_mod.__file__),
+            Path(sidecar_mod.__file__),
+        ):
             src = mod_path.read_text(encoding="utf-8").lower()
             for tok in forbidden_tokens:
                 self.assertNotIn(
                     tok,
                     src,
                     f"Contamination detected: {tok!r} appeared in {mod_path.name}",
+                )
+            for pat in opsec_res:
+                self.assertIsNone(
+                    pat.search(src),
+                    f"OpSec pattern {pat.pattern!r} matched in {mod_path.name}",
                 )
 
     def test_strict_opt_in_alias_resolution(self) -> None:
@@ -756,8 +776,11 @@ class TestLiveProxyEndToEnd(unittest.TestCase):
         self.assertIn("DeepSeek-V4.1-Flash-1214-tsi-code", ids)
         self.assertIn("DeepSeek-V4.1-Flash-1214-tsi-compact", ids)
         self.assertIn("DeepSeek-V4.1-Flash-1214-r5", ids)
+        self.assertIn("DeepSeek-V4.1-Flash-1214-code-fast", ids)
         self.assertIn("DeepSeek-V4.1-Flash-1214-best3", ids)
         self.assertIn("DeepSeek-V4.1-Flash-1214-best4", ids)
+        self.assertIn("DeepSeek-V4.1-Flash-1214-deepconf", ids)
+        self.assertIn("DeepSeek-V4.1-Flash-1214-searchevo", ids)
         self.assertIn("DeepSeek-V4.1-Flash-1214-auto", ids)
 
     def test_default_model_exact_byte_passthrough_and_sse_tool_calls(self) -> None:
@@ -968,7 +991,7 @@ class TestWave2R5BoundedCodeRepair(unittest.TestCase):
             seen += 1
             return 200, _mk_completion(attempts[idx], prompt_tokens=30, completion_tokens=20)
 
-        cfg = TSIServerConfig(code_timeout_s=2.0)
+        cfg = TSIServerConfig(code_timeout_s=2.0, parallel_code_k=1)
         eng = TSIEngine(cfg, upstream_call=fake_up)
         raw = {"model": "DeepSeek-V4.1-Flash-1214-r5", "messages": [{"role": "user", "content": prompt}]}
         resolved = resolve_tsi_request(raw, {}, cfg)
@@ -1006,7 +1029,7 @@ class TestWave2R5BoundedCodeRepair(unittest.TestCase):
             seen += 1
             return 200, _mk_completion(out)
 
-        cfg = TSIServerConfig(code_timeout_s=2.0)
+        cfg = TSIServerConfig(code_timeout_s=2.0, parallel_code_k=1)
         eng = TSIEngine(cfg, upstream_call=fake_up)
         raw = {"model": "DeepSeek-V4.1-Flash-1214-r5", "messages": [{"role": "user", "content": prompt}]}
         resolved = resolve_tsi_request(raw, {}, cfg)
@@ -1356,6 +1379,673 @@ class TestWave2AutoVerifiersAndSmartRouter(unittest.TestCase):
             proxy.server_close()
             upstream.shutdown()
             upstream.server_close()
+
+
+# ============================================================================
+# 7. Wave 5: SearchEvo 4-Layer Agent Harness (L1-L4)
+# ============================================================================
+
+
+class TestWave5SearchEvo4Layer(unittest.TestCase):
+    def test_l1_research_and_state_tracking_planning_scaffold(self) -> None:
+        # 1. Trivial query -> L1 stays completely silent (zero bloat)
+        msgs_triv = [{"role": "user", "content": "What is the capital of France?"}]
+        diff_triv = searchevo_mod.classify_prompt_difficulty(msgs_triv)
+        self.assertEqual(diff_triv.tier, "trivial")
+        plan_triv = searchevo_mod.build_l1_planning_scaffold(msgs_triv, diff_triv)
+        self.assertFalse(plan_triv.applied)
+
+        # 2. Multi-step entity / object placement narrative -> triggers L1 state_tracking scaffold
+        narrative = (
+            "Initially Alice placed the brass compass inside the wooden trunk in the attic. "
+            "Later Bob entered the attic, moved the brass compass to the leather satchel, and handed the satchel to Carol. "
+            "Meanwhile Alice left for the garden. Afterwards Carol swapped the compass into the desk drawer. "
+            "Where is the brass compass now, and where does Alice believe it is?"
+        )
+        msgs_state = [{"role": "user", "content": narrative}]
+        diff_state = searchevo_mod.classify_prompt_difficulty(msgs_state)
+        self.assertEqual(diff_state.tier, "deep-reasoning")
+        plan_state = searchevo_mod.build_l1_planning_scaffold(msgs_state, diff_state)
+        self.assertTrue(plan_state.applied)
+        self.assertEqual(plan_state.plan_kind, "state_tracking")
+        self.assertIn("Alice", plan_state.detected_entities)
+        self.assertIn("Carol", plan_state.detected_entities)
+        self.assertIn("Sequential State Tracking", plan_state.scaffold_text)
+
+        # 3. Multi-step tool-backed research task -> triggers L1 research_decomposition
+        tools = [{"type": "function", "function": {"name": "search_docs", "parameters": {"type": "object"}}}]
+        msgs_agent = [
+            {
+                "role": "user",
+                "content": (
+                    "Investigate why the scheduler latency spiked:\n"
+                    "1. Compare queue wait times across nodes.\n"
+                    "2. Identify the root cause in the dispatch loop.\n"
+                    "3. Verify which config flag mitigates it?"
+                ),
+            }
+        ]
+        diff_ag = searchevo_mod.classify_prompt_difficulty(msgs_agent, tools=tools)
+        self.assertEqual(diff_ag.tier, "multi-step-agent")
+        plan_ag = searchevo_mod.build_l1_planning_scaffold(msgs_agent, diff_ag, has_tools=True)
+        self.assertTrue(plan_ag.applied)
+        self.assertEqual(plan_ag.plan_kind, "research_decomposition")
+
+    def test_l2_swift_adaptive_difficulty_speed_and_thinking_budget(self) -> None:
+        prompts = [
+            ("trivial", [{"role": "user", "content": "Say hello."}], None),
+            (
+                "standard",
+                [{"role": "user", "content": "Write a concise two-paragraph overview describing how ocean currents distribute thermal energy across coastal regions."}],
+                None,
+            ),
+            (
+                "deep-reasoning",
+                [{"role": "user", "content": r"Prove that $\sum_{k=1}^{n} k^3 = \left(\frac{n(n+1)}{2}\right)^2$ and derive the recurrence."}],
+                None,
+            ),
+            (
+                "multi-step-agent",
+                [
+                    {"role": "user", "content": "Diagnose the failing unit test and check the stack trace."},
+                    {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "read_file", "arguments": "{\"path\":\"app.py\"}"}}]},
+                    {"role": "tool", "tool_call_id": "c1", "name": "read_file", "content": "def run(): return 1/0"},
+                ],
+                [{"type": "function", "function": {"name": "read_file", "parameters": {"type": "object"}}}],
+            ),
+        ]
+        for expected_tier, msgs, tools in prompts:
+            prof = searchevo_mod.classify_prompt_difficulty(msgs, tools=tools)
+            self.assertEqual(prof.tier, expected_tier, f"Got {prof} for {expected_tier}")
+
+        # Verify Swift-style budget monotonicity: trivial < standard < deep-reasoning
+        p_triv = searchevo_mod.classify_prompt_difficulty(prompts[0][1])
+        p_std = searchevo_mod.classify_prompt_difficulty(prompts[1][1])
+        p_deep = searchevo_mod.classify_prompt_difficulty(prompts[2][1])
+        self.assertLess(p_triv.thinking_budget_tokens, p_std.thinking_budget_tokens)
+        self.assertLess(p_std.thinking_budget_tokens, p_deep.thinking_budget_tokens)
+        self.assertFalse(p_triv.enable_thinking)
+        self.assertTrue(p_deep.enable_thinking)
+
+        # Verify O(1) sub-millisecond latency even on huge prompts (50 iterations)
+        huge_msgs = [{"role": "user", "content": "Analyze system logs:\n" + ("x = 123\n" * 20_000)}]
+        t0 = time.perf_counter()
+        iters = 50
+        for _ in range(iters):
+            searchevo_mod.classify_prompt_difficulty(huge_msgs)
+        avg_ms = ((time.perf_counter() - t0) * 1000.0) / iters
+        self.assertLess(avg_ms, 1.0, f"Difficulty classifier too slow: {avg_ms:.3f} ms/call")
+
+    def test_l2_redundant_tool_loop_detection_exact_cycle_and_error_spin(self) -> None:
+        # 1. Exact repeat loop
+        msgs_exact = [
+            {"role": "user", "content": "Check config."},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "read_file", "arguments": '{"path":"cfg.toml"}'}}]},
+            {"role": "tool", "tool_call_id": "c1", "name": "read_file", "content": "port=8888"},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "c2", "type": "function", "function": {"name": "read_file", "arguments": '{"path":"cfg.toml"}'}}]},
+            {"role": "tool", "tool_call_id": "c2", "name": "read_file", "content": "port=8888"},
+        ]
+        lp_exact = searchevo_mod.detect_redundant_tool_loop(msgs_exact)
+        self.assertTrue(lp_exact.in_loop)
+        self.assertEqual(lp_exact.loop_type, "exact_repeat")
+        self.assertGreaterEqual(lp_exact.wasted_calls, 1)
+
+        # 2. Alternating A-B-A-B cycle
+        msgs_ab = [
+            {"role": "user", "content": "Find bug."},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "a1", "type": "function", "function": {"name": "search_a", "arguments": '{"q":"x"}'}}]},
+            {"role": "tool", "tool_call_id": "a1", "name": "search_a", "content": "ok"},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "b1", "type": "function", "function": {"name": "search_b", "arguments": '{"q":"y"}'}}]},
+            {"role": "tool", "tool_call_id": "b1", "name": "search_b", "content": "ok"},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "a2", "type": "function", "function": {"name": "search_a", "arguments": '{"q":"x"}'}}]},
+            {"role": "tool", "tool_call_id": "a2", "name": "search_a", "content": "ok"},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "b2", "type": "function", "function": {"name": "search_b", "arguments": '{"q":"y"}'}}]},
+            {"role": "tool", "tool_call_id": "b2", "name": "search_b", "content": "ok"},
+        ]
+        lp_ab = searchevo_mod.detect_redundant_tool_loop(msgs_ab, exact_repeat_limit=3)
+        self.assertTrue(lp_ab.in_loop)
+        self.assertEqual(lp_ab.loop_type, "cycle_ab")
+
+        # 3. Error spin (3 consecutive failing calls on same tool with distinct args)
+        msgs_err = [
+            {"role": "user", "content": "Run build."},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "e1", "type": "function", "function": {"name": "run_cmd", "arguments": '{"cmd":"make -j1"}'}}]},
+            {"role": "tool", "tool_call_id": "e1", "name": "run_cmd", "content": '{"exit_code": 2, "stderr": "Error: missing header"}'},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "e2", "type": "function", "function": {"name": "run_cmd", "arguments": '{"cmd":"make -j2"}'}}]},
+            {"role": "tool", "tool_call_id": "e2", "name": "run_cmd", "content": '{"exit_code": 2, "stderr": "Error: missing header"}'},
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "e3", "type": "function", "function": {"name": "run_cmd", "arguments": '{"cmd":"make -j4"}'}}]},
+            {"role": "tool", "tool_call_id": "e3", "name": "run_cmd", "content": '{"exit_code": 2, "stderr": "Error: missing header"}'},
+        ]
+        lp_err = searchevo_mod.detect_redundant_tool_loop(msgs_err)
+        self.assertTrue(lp_err.in_loop)
+        self.assertEqual(lp_err.loop_type, "error_spin")
+
+    def test_l3_evidence_ledger_and_lost_in_middle_context_anchoring(self) -> None:
+        boilerplate = (
+            "STANDARD COMPLIANCE NOTICE: All module interfaces adhere to version 4.2 protocol "
+            "framing with 64-byte aligned headers, CRC-32C checksums, and monotonic sequence IDs. "
+            "Retain this header verbatim across diagnostic exports and archival snapshots."
+        )
+        msgs: list[dict[str, Any]] = [
+            {
+                "role": "system",
+                "content": (
+                    "You are a precision systems auditor.\n"
+                    "- You MUST output strictly valid JSON with keys `owner` and `status`.\n"
+                    "- NEVER omit the `status` field.\n"
+                ),
+            },
+            {"role": "user", "content": "Track key state across logs. Alice moved the keycard into the server rack."},
+        ]
+        # Build >16K token middle history with repeated boilerplate + tool findings
+        for i in range(18):
+            cid = f"call_l3_{i}"
+            msgs.append(
+                {
+                    "role": "assistant",
+                    "content": f"Inspecting shard {i}.",
+                    "tool_calls": [{"id": cid, "type": "function", "function": {"name": "get_log", "arguments": json.dumps({"shard": i})}}],
+                }
+            )
+            payload_body = f"shard_{i}_status = OK\n\n{boilerplate}\n\n{boilerplate}\n\n" + (f"entry_{i}_line " * 260)
+            msgs.append({"role": "tool", "tool_call_id": cid, "name": "get_log", "content": payload_body})
+        msgs.append({"role": "user", "content": "Summarize final owner and status now."})
+
+        res = searchevo_mod.anchor_long_context(msgs, long_context_tokens=16_000)
+        self.assertTrue(res.anchored)
+        self.assertGreater(res.est_tokens_before, 16_000)
+        self.assertGreater(res.deduped_blocks, 10)
+        self.assertGreater(res.chars_saved, 2000)
+        self.assertEqual(verify_tool_call_integrity(msgs, res.messages), [])
+        tail_txt = res.messages[-1]["content"]
+        self.assertIn("[CONTEXT ANCHOR — CRITICAL RULES & EVIDENCE LEDGER]", tail_txt)
+        self.assertIn("MUST output strictly valid JSON", tail_txt)
+        self.assertIn("keycard", tail_txt)
+
+    def test_l4_idempotent_cache_prefetch_and_searchevo_loop_interception(self) -> None:
+        # 1. Idempotent vs mutating classification
+        self.assertTrue(searchevo_mod.is_idempotent_tool("read_file"))
+        self.assertTrue(searchevo_mod.is_idempotent_tool("search_docs"))
+        self.assertTrue(searchevo_mod.is_idempotent_tool("get_weather"))
+        self.assertFalse(searchevo_mod.is_idempotent_tool("write_file"))
+        self.assertFalse(searchevo_mod.is_idempotent_tool("delete_record"))
+        self.assertFalse(searchevo_mod.is_idempotent_tool("run_command"))
+
+        # 2. Predictive async prefetcher populates L4 cache on background worker
+        cache = searchevo_mod.IdempotentToolCache()
+        pf = searchevo_mod.PredictivePrefetcher(cache, max_workers=2)
+        pf.register_hook("read_file", lambda args: f"CONTENTS_OF:{args['path']}")
+        futs = pf.predict_and_prefetch_from_text("Check `engine/model.cu` and `tools/audit.py` next.")
+        self.assertEqual(len(futs), 2)
+        for f in futs:
+            f.result(timeout=2.0)
+        hit = cache.lookup("read_file", {"path": "engine/model.cu"})
+        self.assertIsNotNone(hit)
+        self.assertEqual(hit.output, "CONTENTS_OF:engine/model.cu")
+        pf.shutdown(wait=True)
+
+        # 3. End-to-end `-searchevo` intercepts redundant repeated `read_file` tool call & resolves cleanly!
+        tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "read_file",
+                    "parameters": {"type": "object", "required": ["path"], "properties": {"path": {"type": "string"}}},
+                },
+            }
+        ]
+        dup_tc = [{"id": "call_dup", "type": "function", "function": {"name": "read_file", "arguments": '{"path":"cfg.toml"}'}}]
+        calls = [0]
+
+        def fake_up(payload: dict[str, Any], auth: str | None, timeout: float) -> tuple[int, dict[str, Any]]:
+            calls[0] += 1
+            if calls[0] == 1:
+                # Model tries to waste a turn re-reading cfg.toml!
+                return 200, _mk_completion("", tool_calls=dup_tc, finish_reason="tool_calls")
+            # Second call receives cached output directly and finishes without wasting a tool roundtrip!
+            self.assertIn("port = 8888", payload["messages"][-1]["content"])
+            return 200, _mk_completion("The configured port is 8888.")
+
+        cfg = TSIServerConfig()
+        eng = TSIEngine(cfg, upstream_call=fake_up)
+        raw = {
+            "model": "DeepSeek-V4.1-Flash-1214-searchevo",
+            "tools": tools,
+            "messages": [
+                {"role": "user", "content": "What port is configured in cfg.toml?"},
+                {"role": "assistant", "content": "", "tool_calls": [{"id": "c0", "type": "function", "function": {"name": "read_file", "arguments": '{"path":"cfg.toml"}'}}]},
+                {"role": "tool", "tool_call_id": "c0", "name": "read_file", "content": "port = 8888"},
+                {"role": "user", "content": "Confirm the port number."},
+            ],
+        }
+        res = resolve_tsi_request(raw, {}, cfg)
+        self.assertEqual(res.alias_mode, "searchevo")
+        self.assertTrue(res.searchevo)
+        st, resp, hdrs = eng.execute_tsi_completion(raw, res)
+        self.assertEqual(st, 200)
+        self.assertEqual(calls[0], 2)
+        self.assertEqual(hdrs.get("X-TSI-Cache-Hits"), "1")
+        self.assertEqual(hdrs.get("X-TSI-Loop-Intercepted"), "1")
+        self.assertIn("8888", resp["choices"][0]["message"]["content"])
+
+
+# ============================================================================
+# 8. Wave 5: Parallel K=3 First-Pass Verified Code + JS/HTML/WebGL Checks
+# ============================================================================
+
+
+class TestWave5ParallelVerifiedCodeAndWebGL(unittest.TestCase):
+    def test_parallel_k3_code_fast_returns_first_pass_canceling_straggler(self) -> None:
+        prompt = (
+            "Write a Python function `sum_evens(nums)` returning the sum of even numbers.\n"
+            ">>> sum_evens([1, 2, 3, 4])\n"
+            "6\n"
+        )
+        lock = threading.Lock()
+        idx_box = [0]
+        seen_seeds: list[int] = []
+
+        def fake_up(payload: dict[str, Any], auth: str | None, timeout: float) -> tuple[int, dict[str, Any]]:
+            with lock:
+                my_i = idx_box[0]
+                idx_box[0] += 1
+                seen_seeds.append(int(payload.get("seed", 0)))
+            if my_i == 0:
+                # Branch 0 fails doctest immediately
+                return 200, _mk_completion("```python\ndef sum_evens(nums):\n    return sum(nums)\n```")
+            if my_i == 1:
+                # Branch 1 passes doctest + boundary probes cleanly!
+                return 200, _mk_completion("```python\ndef sum_evens(nums):\n    return sum(x for x in nums if x % 2 == 0)\n```")
+            # Branch 2 is a 2.5s slow straggler — MUST NOT block return!
+            time.sleep(2.5)
+            return 200, _mk_completion("```python\ndef sum_evens(nums):\n    return 0\n```")
+
+        cfg = TSIServerConfig(code_timeout_s=2.0, parallel_code_k=3)
+        eng = TSIEngine(cfg, upstream_call=fake_up)
+        raw = {"model": "DeepSeek-V4.1-Flash-1214-code-fast", "messages": [{"role": "user", "content": prompt}]}
+        resolved = resolve_tsi_request(raw, {}, cfg)
+        self.assertEqual(resolved.alias_mode, "code_fast")
+        self.assertEqual(resolved.parallel_code_k, 3)
+
+        t0 = time.monotonic()
+        st, resp, hdrs = eng.execute_tsi_completion(raw, resolved)
+        elapsed = time.monotonic() - t0
+        self.assertEqual(st, 200)
+        self.assertLess(elapsed, 1.2, f"-code-fast failed to short-circuit straggler (elapsed={elapsed:.2f}s)")
+        self.assertEqual(hdrs["X-TSI-Verified"], "pass")
+        self.assertEqual(hdrs.get("X-TSI-Short-Circuit"), "1")
+        self.assertIn("first_pass(", hdrs.get("X-TSI-Code-Parallel", ""))
+        self.assertIn("x % 2 == 0", resp["choices"][0]["message"]["content"])
+        self.assertEqual(len(set(seen_seeds)), 3)
+
+    def test_parallel_k3_r5_falls_back_to_repair_on_best_branch_when_all_3_fail(self) -> None:
+        prompt = (
+            "Write `first_or_zero(nums)`.\n"
+            ">>> first_or_zero([4, 5])\n"
+            "4\n"
+        )
+        lock = threading.Lock()
+        attempts = [
+            "```python\ndef first_or_zero(nums:\n    return 0\n```",  # SyntaxError
+            "```python\ndef first_or_zero(nums):\n    return 999\n```",  # Wrong doctest
+            "```python\ndef first_or_zero(nums):\n    return nums[0]\n```",  # Passes doctest, crashes boundary [] -> BEST!
+            "```python\ndef first_or_zero(nums):\n    return nums[0] if nums else 0\n```",  # Targeted repair fixes []!
+        ]
+        call_n = [0]
+        repair_err_seen: list[str] = []
+
+        def fake_up(payload: dict[str, Any], auth: str | None, timeout: float) -> tuple[int, dict[str, Any]]:
+            with lock:
+                k = call_n[0]
+                call_n[0] += 1
+            if k >= 3:
+                repair_err_seen.append(str(payload["messages"][-1]["content"]))
+            return 200, _mk_completion(attempts[min(k, len(attempts) - 1)])
+
+        cfg = TSIServerConfig(code_timeout_s=2.0, parallel_code_k=3)
+        eng = TSIEngine(cfg, upstream_call=fake_up)
+        raw = {"model": "DeepSeek-V4.1-Flash-1214-r5", "messages": [{"role": "user", "content": prompt}]}
+        resolved = resolve_tsi_request(raw, {}, cfg)
+        self.assertEqual(resolved.parallel_code_k, 3)
+
+        st, resp, hdrs = eng.execute_tsi_completion(raw, resolved)
+        self.assertEqual(st, 200)
+        self.assertEqual(call_n[0], 4)
+        self.assertEqual(hdrs["X-TSI-Verified"], "repaired_pass")
+        self.assertEqual(hdrs["X-TSI-Repair-Turns"], "1")
+        self.assertIn("fallback_repair(", hdrs["X-TSI-Code-Parallel"])
+        self.assertIn("IndexError", repair_err_seen[0])
+        self.assertIn("if nums else 0", resp["choices"][0]["message"]["content"])
+
+    def test_js_and_html_webgl_static_and_node_syntax_verification(self) -> None:
+        # 1. Valid JS (both with node --check if available and pure structural fallback)
+        good_js = "function lerp(a, b, t) { const msg = `val=${a + (b - a) * t}`; return msg; }\n"
+        self.assertTrue(ver_mod.verify_js_syntax(good_js, prefer_node=True).passed)
+        self.assertTrue(ver_mod.verify_js_syntax(good_js, prefer_node=False).passed)
+
+        # 2. Broken JS (mismatched bracket & unterminated string)
+        bad_js = "function broken(x) { return [1, 2; }\n"
+        r_bad_js = ver_mod.verify_js_syntax(bad_js, prefer_node=False)
+        self.assertFalse(r_bad_js.passed)
+        self.assertIn("mismatched", (r_bad_js.error or "").lower())
+
+        # 3. Valid 3D Voxel / WebGL HTML document
+        good_webgl = """<!DOCTYPE html>
+<html>
+<body>
+<canvas id="glcanvas" width="640" height="480"></canvas>
+<script>
+const canvas = document.getElementById('glcanvas');
+const gl = canvas.getContext('webgl2');
+const vsSource = `
+attribute vec3 aPos;
+void main() {
+    gl_Position = vec4(aPos, 1.0);
+}
+`;
+const fsSource = `
+precision mediump float;
+void main() {
+    gl_FragColor = vec4(0.2, 0.8, 0.4, 1.0);
+}
+`;
+function render() { requestAnimationFrame(render); }
+</script>
+</body>
+</html>"""
+        r_gl_ok = ver_mod.verify_html_webgl(good_webgl)
+        self.assertTrue(r_gl_ok.passed, f"Expected WebGL pass, got: {r_gl_ok.error}")
+        self.assertGreaterEqual(r_gl_ok.passed_checks, 5)
+
+        # 4. Broken WebGL HTML: missing DOM ID, invalid getContext typo, broken GLSL vertex shader
+        bad_webgl = """<!DOCTYPE html>
+<html>
+<body>
+<canvas id="scene"></canvas>
+<script>
+const c = document.getElementById('wrong_id');
+const gl = c.getContext('webg1');
+const vs = `
+void main() {
+    float x = 1.0;
+}
+`;
+</script>
+</body>
+</html>"""
+        r_gl_bad = ver_mod.verify_html_webgl(bad_webgl)
+        self.assertFalse(r_gl_bad.passed)
+        err_s = r_gl_bad.error or ""
+        self.assertIn("wrong_id", err_s)
+        self.assertIn("webg1", err_s)
+
+        # 5. Parallel K=3 `-code-fast` picks the valid WebGL HTML branch automatically!
+        lock = threading.Lock()
+        idx_b = [0]
+        cands = [
+            f"```html\n{bad_webgl}\n```",
+            f"```html\n{good_webgl}\n```",
+            f"```html\n{bad_webgl}\n```",
+        ]
+
+        def fake_up_gl(payload: dict[str, Any], auth: str | None, timeout: float) -> tuple[int, dict[str, Any]]:
+            with lock:
+                k = idx_b[0]
+                idx_b[0] += 1
+            return 200, _mk_completion(cands[k % len(cands)])
+
+        cfg = TSIServerConfig(parallel_code_k=3)
+        eng = TSIEngine(cfg, upstream_call=fake_up_gl)
+        raw = {"model": "DeepSeek-V4.1-Flash-1214-code-fast", "messages": [{"role": "user", "content": "Create a WebGL voxel demo in HTML."}]}
+        res = resolve_tsi_request(raw, {}, cfg)
+        st, resp, hdrs = eng.execute_tsi_completion(raw, res)
+        self.assertEqual(st, 200)
+        self.assertEqual(hdrs["X-TSI-Verified"], "pass")
+        self.assertIn("glcanvas", resp["choices"][0]["message"]["content"])
+
+
+# ============================================================================
+# 9. Wave 5: 80-Core Grace CPU Live Sidecar Verifiers & RepoSuffixAutomaton
+# ============================================================================
+
+
+class TestWave5GraceCPUSidecar(unittest.TestCase):
+    def test_streaming_syntax_checker_incremental_python_js_and_html(self) -> None:
+        with sidecar_mod.GraceCPUSidecarPool(max_workers=4) as pool:
+            checker = sidecar_mod.StreamingSyntaxChecker(pool=pool)
+            stream_text = (
+                "Here is the Python helper:\n"
+                "```python\n"
+                "def square(x):\n"
+                "    return x * x\n"
+                "```\n"
+                "And a broken JS block:\n"
+                "```javascript\n"
+                "function bad(a) {\n"
+                "    return (a + 1));\n"
+                "}\n"
+                "```\n"
+            )
+            emitted: list[sidecar_mod.SyntaxDiagnostic] = []
+            # Feed 15-char streaming chunks
+            for i in range(0, len(stream_text), 15):
+                emitted.extend(checker.feed(stream_text[i : i + 15]))
+            emitted.extend(checker.finalize())
+
+            py_diags = [d for d in emitted if d.language == "python" and d.complete]
+            js_partial = [d for d in emitted if d.language == "javascript" and not d.complete]
+            js_complete = [d for d in emitted if d.language == "javascript" and d.complete]
+            self.assertEqual(len(py_diags), 1)
+            self.assertTrue(py_diags[0].ok)
+            self.assertGreaterEqual(len(js_partial), 1, "Expected early mid-stream unmatched ')' diagnostic")
+            self.assertFalse(js_partial[0].ok)
+            self.assertEqual(len(js_complete), 1)
+            self.assertFalse(js_complete[0].ok)
+            stats = pool.snapshot_stats()
+            self.assertGreaterEqual(stats["syntax_checks"], 2)
+
+    def test_think_micro_arithmetic_and_algebra_verifier_sub_5ms(self) -> None:
+        think_ok = (
+            "<think>\n"
+            "Let's check carefully:\n"
+            "137 * 249 = 34113\n"
+            "(3/4) + (5/6) = 19/12\n"
+            "12! / (5! * 7!) = 792\n"
+            "sqrt(144) + 5 = 17\n"
+            "7^4 mod 101 = 78\n"
+            "(x + 1)^2 = x^2 + 2*x + 1\n"
+            "</think>\n"
+            "Final Answer: 34113"
+        )
+        rep_ok = sidecar_mod.verify_thinking_arithmetic(think_ok)
+        self.assertGreaterEqual(rep_ok.claims_checked, 5)
+        self.assertTrue(rep_ok.all_passed, f"Unexpected failures: {rep_ok.claims}")
+        self.assertLess(rep_ok.latency_ms, 50.0)
+
+        # Catch arithmetic + algebraic mistake cleanly
+        think_bad = (
+            "<think>\n"
+            "Compute 137 * 249 = 34115\n"
+            "(x + 1)^2 = x^2 + 1\n"
+            "</think>\n"
+        )
+        rep_bad = sidecar_mod.verify_thinking_arithmetic(think_bad)
+        self.assertEqual(rep_bad.failed_count, 2)
+        hint = sidecar_mod.format_math_correction_hint(rep_bad)
+        self.assertIn("34113", hint)
+        self.assertIn("NOT an identity", hint)
+
+        # Injection safety: dangerous expressions return None without ever executing
+        self.assertIsNone(sidecar_mod.safe_eval_math_expr("__import__('os').system('echo pwn')"))
+        self.assertIsNone(sidecar_mod.safe_eval_math_expr("2 ** 99999999"))
+
+        # End-to-end `-searchevo` auto-triggers 1 fast math correction when `<think>` arithmetic is wrong!
+        calls = [0]
+
+        def fake_up_math(payload: dict[str, Any], auth: str | None, timeout: float) -> tuple[int, dict[str, Any]]:
+            calls[0] += 1
+            if calls[0] == 1:
+                return 200, _mk_completion("Answer: 34115", reasoning="Step: 137 * 249 = 34115")
+            self.assertIn("34113", payload["messages"][-1]["content"])
+            return 200, _mk_completion("Answer: 34113", reasoning="Verified: 137 * 249 = 34113")
+
+        cfg = TSIServerConfig(verify_code=False)
+        eng = TSIEngine(cfg, upstream_call=fake_up_math)
+        raw = {"model": "DeepSeek-V4.1-Flash-1214-searchevo", "messages": [{"role": "user", "content": "Compute 137 * 249."}]}
+        res = resolve_tsi_request(raw, {}, cfg)
+        st, resp, hdrs = eng.execute_tsi_completion(raw, res)
+        self.assertEqual(st, 200)
+        self.assertEqual(calls[0], 2)
+        self.assertIn("repaired(", hdrs.get("X-TSI-Think-Math", ""))
+        self.assertIn("34113", resp["choices"][0]["message"]["content"])
+
+    def test_repo_suffix_automaton_tokens_and_directory_drafting(self) -> None:
+        # 1. Integer token-ID sequence mode (exact multi-document generalized SAM)
+        sam_ids = sidecar_mod.RepoSuffixAutomaton()
+        sam_ids.add_sequence([10, 20, 30, 40, 50, 60, 70], doc_id="seq_a")
+        sam_ids.add_sequence([10, 20, 99, 88, 77, 66], doc_id="seq_b")
+        prop_a = sam_ids.propose_continuation([999, 10, 20, 30, 40], max_draft_tokens=3, min_match_len=3)
+        self.assertIsNotNone(prop_a)
+        self.assertEqual(prop_a.matched_len, 4)
+        self.assertEqual(prop_a.continuation, (50, 60, 70))
+        self.assertEqual(prop_a.doc_id, "seq_a")
+
+        prop_b = sam_ids.propose_continuation([10, 20, 99, 88], max_draft_tokens=2, min_match_len=3)
+        self.assertIsNotNone(prop_b)
+        self.assertEqual(prop_b.continuation, (77, 66))
+        self.assertEqual(prop_b.doc_id, "seq_b")
+
+        # 2. Directory repo indexing & text draft continuation
+        import tempfile
+
+        with tempfile.TemporaryDirectory(prefix="sam_repo_") as td:
+            p1 = Path(td) / "engine_ops.py"
+            p1.write_text(
+                "def compute_attention_scale(head_dim: int) -> float:\n"
+                "    return 1.0 / (head_dim ** 0.5)\n",
+                encoding="utf-8",
+            )
+            p2 = Path(td) / "router.py"
+            p2.write_text(
+                "def select_experts(scores, top_k=6):\n"
+                "    return sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:top_k]\n",
+                encoding="utf-8",
+            )
+            sam_repo = sidecar_mod.RepoSuffixAutomaton()
+            n_idx = sam_repo.index_directory(td)
+            self.assertEqual(n_idx, 2)
+            out = sam_repo.propose_text_continuation("def compute_attention_scale(head_dim:", max_draft_tokens=12, min_match_len=4)
+            self.assertIsNotNone(out)
+            draft_txt, meta = out
+            self.assertIn("int) -> float:", draft_txt)
+            self.assertEqual(meta.doc_id, "engine_ops.py")
+            self.assertGreater(meta.confidence, 0.5)
+
+
+# ============================================================================
+# 10. Wave 5: Consilience DeepConf (Temporal Asymmetry + Stream Early-Abort)
+# ============================================================================
+
+
+def _mk_lp_completion(content: str, logprobs_seq: list[float], *, margin: float = 3.0) -> dict[str, Any]:
+    resp = _mk_completion(content)
+    items = [
+        {
+            "token": f"t{i}",
+            "logprob": lp,
+            "top_logprobs": [{"token": f"t{i}", "logprob": lp}, {"token": f"alt{i}", "logprob": lp - margin}],
+        }
+        for i, lp in enumerate(logprobs_seq)
+    ]
+    resp["choices"][0]["logprobs"] = {"content": items}
+    return resp
+
+
+class TestWave5ConsilienceDeepConf(unittest.TestCase):
+    def test_consilience_temporal_asymmetry_prefers_early_explore_late_lock(self) -> None:
+        # Both trajectories have identical token multiset (same mean & bottom-10%!), ONLY temporal order differs!
+        early_explore_late_lock = ([-1.2] * 16) + ([-0.02] * 32)
+        early_lock_late_collapse = ([-0.02] * 32) + ([-1.2] * 16)
+
+        cs_lock = tsi_mod.compute_consilience_score(_mk_lp_completion("Final Answer: 42", early_explore_late_lock))
+        cs_collapse = tsi_mod.compute_consilience_score(_mk_lp_completion("Final Answer: 42", early_lock_late_collapse))
+
+        self.assertTrue(cs_lock.has_logprobs and cs_collapse.has_logprobs)
+        self.assertGreater(cs_lock.temporal_slope, 0.0)
+        self.assertLess(cs_collapse.temporal_slope, 0.0)
+        self.assertGreater(cs_lock.score, cs_collapse.score, f"Expected late-lock > late-collapse: {cs_lock} vs {cs_collapse}")
+
+        # Single catastrophic low-confidence dip pulls bottom-10% floor & composite down
+        steady_high = [-0.03] * 40
+        halluc_dip = ([-0.03] * 36) + ([-4.0] * 4)
+        cs_steady = tsi_mod.compute_consilience_score(_mk_lp_completion("42", steady_high))
+        cs_dip = tsi_mod.compute_consilience_score(_mk_lp_completion("42", halluc_dip))
+        self.assertGreater(cs_steady.bottom10_conf, cs_dip.bottom10_conf + 0.3)
+        self.assertGreater(cs_steady.score, cs_dip.score)
+
+    def test_deepconf_early_abort_dying_stream_and_consilience_selection(self) -> None:
+        # Branch 0: dying low-confidence stream -> aborted early!
+        # Branch 1 & 2: confident early-explore -> late-lock agreeing on 42!
+        # Branch 3: confident wrong branch 99 (lower Consilience)
+        dying_lps = [-3.5] * 32
+        good_lps_a = ([-0.8] * 10) + ([-0.02] * 26)
+        good_lps_b = ([-0.6] * 10) + ([-0.01] * 26)
+        weak_lps = ([-0.1] * 16) + ([-0.85] * 20)
+
+        cands = [
+            _mk_lp_completion("Final Answer: 13", dying_lps, margin=0.1),
+            _mk_lp_completion(r"Proof A. \boxed{42}", good_lps_a, margin=4.0),
+            _mk_lp_completion(r"Proof B. \boxed{42}", good_lps_b, margin=4.5),
+            _mk_lp_completion(r"Guess. \boxed{99}", weak_lps, margin=0.5),
+        ]
+        lock = threading.Lock()
+        idx_box = [0]
+
+        def fake_up(payload: dict[str, Any], auth: str | None, timeout: float) -> tuple[int, dict[str, Any]]:
+            self.assertTrue(payload.get("logprobs"), "-deepconf must request logprobs=True")
+            with lock:
+                k = idx_box[0]
+                idx_box[0] += 1
+            return 200, cands[k % len(cands)]
+
+        cfg = TSIServerConfig(verify_code=False, deepconf_abort_threshold=0.20, deepconf_warmup_tokens=20, deepconf_window_size=12)
+        eng = TSIEngine(cfg, upstream_call=fake_up)
+        raw = {"model": "DeepSeek-V4.1-Flash-1214-deepconf", "messages": [{"role": "user", "content": "Solve x."}]}
+        res = resolve_tsi_request(raw, {}, cfg)
+        self.assertEqual(res.alias_mode, "deepconf")
+        self.assertTrue(res.deepconf)
+        self.assertEqual(res.k_samples, 4)
+
+        st, resp, hdrs = eng.execute_tsi_completion(raw, res)
+        self.assertEqual(st, 200)
+        self.assertIn("42", resp["choices"][0]["message"]["content"])
+        self.assertIn("X-TSI-Consilience", hdrs)
+        self.assertIn("aborted=1", hdrs["X-TSI-Consilience"])
+        # Must pick Proof B (higher Consilience score) over Proof A!
+        self.assertIn("Proof B", resp["choices"][0]["message"]["content"])
+        self.assertEqual(eng.snapshot_stats()["deepconf_streams_aborted"], 1)
+
+    def test_deepconf_never_aborts_last_surviving_stream(self) -> None:
+        # Even if ALL 3 branches are low-confidence, at least 1 stream MUST survive and complete!
+        dying = _mk_lp_completion("Final Answer: 7", [-4.0] * 32, margin=0.05)
+
+        def fake_up(payload: dict[str, Any], auth: str | None, timeout: float) -> tuple[int, dict[str, Any]]:
+            return 200, dying
+
+        cfg = TSIServerConfig(verify_code=False, deepconf_abort_threshold=0.30, deepconf_warmup_tokens=16, deepconf_window_size=10)
+        eng = TSIEngine(cfg, upstream_call=fake_up)
+        raw = {
+            "model": "DeepSeek-V4.1-Flash-1214-deepconf",
+            "tsi": {"k": 3},
+            "messages": [{"role": "user", "content": "Hard problem."}],
+        }
+        res = resolve_tsi_request(raw, {}, cfg)
+        st, resp, hdrs = eng.execute_tsi_completion(raw, res)
+        self.assertEqual(st, 200)
+        self.assertIn("7", resp["choices"][0]["message"]["content"])
+        # Exactly k - 1 = 2 streams aborted; last surviving stream completed cleanly!
+        self.assertEqual(eng.snapshot_stats()["deepconf_streams_aborted"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
