@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Sanitized Wave 5 Complete (Phases A-J) Launch Script for 4x NVIDIA DGX Spark (GB10, sm_121a)
+# STATUS: BETA — NOT BENCHMARK-TESTED YET (use scripts/start-1214-w4.sh for the latest benchmarked Wave 4 release)
+# Sanitized Wave 5 (Phases A-J, BETA) Launch Script for 4x NVIDIA DGX Spark (GB10, sm_121a)
 # Copy fleet.conf.example -> ~/ds1214/fleet.conf and set DSGB10_LAN_IP to your rank-0 LAN address if exposing beyond localhost.
 
 export FLEET="${FLEET:-$HOME/ds1214/fleet.conf}"

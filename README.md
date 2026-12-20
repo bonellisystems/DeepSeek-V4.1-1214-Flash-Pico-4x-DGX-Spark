@@ -2,13 +2,16 @@
 
 ![DeepSeek-V4.1-Flash-1214 4× DGX Spark Wave 4 Post-Wave Ratchet 4K Retina Card](assets/ds1214-4x-spark-w4-retina-card.png)
 
-> **Live Production Release — Wave 5 Complete (`Phases A–J`, commit `2b800f4`, Deployed Live on `:8888/v1` + `:8889/v1` · Pending New Benchmark Suite)** | **Latest Full Canonical Benchmark Tables: Wave 4 (`79a64c4`) Below**  
+> **Latest Verified & Benchmarked Release: Wave 4 (`79a64c4`) Below** | **⚠️ Wave 5 (`Phases A–J`, `2b800f4`): BETA — NOT BENCHMARK-TESTED YET** (unit/invariant/KL/smoke-checked only; full speed, concurrency, prefill, intelligence, chaos, and Voxel benchmarks have not been run yet)  
 > Live Dashboard: [openllms.bonellisystems.com](https://openllms.bonellisystems.com) · Standard: [`bonellisystems/openllms-bench`](https://github.com/bonellisystems/openllms-bench)  
 > **Target Model:** [`deepseek-ai/DeepSeek-V4.1-Flash-1214`](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) — **stock checkpoint weights on disk** (`552B` MoE + `96 GiB` 4-rank NVMe Engram + native `1214` Vision + official 4-head MTP drafter, `1M` native ctx; `0` abliteration, `0` fine-tuning, `0` LoRAs, `0` `1017` artifacts).
 
 ---
 
-## Wave 5 Complete — Phases A–J (`2b800f4` — Live on 4× DGX Spark · `patches/wave5-ds1214-iq-speed.patch`, `scripts/start-1214-w5.sh`, `scripts/start-tsi-companion.sh`)
+## ⚠️ [BETA — NOT BENCHMARK-TESTED YET] Wave 5 — Phases A–J (`2b800f4` · `patches/wave5-ds1214-iq-speed.patch`, `scripts/start-1214-w5.sh`, `scripts/start-tsi-companion.sh`)
+
+> [!WARNING]
+> **BETA — Not benchmark-tested yet.** Wave 5 (`Phases A–J`, `2b800f4`) has only passed compile, SASS, GPU invariant, `compute-sanitizer`, Rust/Python unit, live KL parity, and 10-way smoke checks. Full canonical speed, concurrency, cold prefill, intelligence, 10K chaos, and Voxel benchmarks have **not** been run yet. Use **Wave 4 (`79a64c4`)** below (`scripts/start-1214-w4.sh`) for verified, benchmarked production numbers.
 
 Built across **10 parallel non-overlapping phases (`w5-a..e` + `w5-f..j`, `0` merge conflicts)** on **100% stock CUDA 13.0 `nvcc` (`CUBIT_OPT_ENABLE=0`)** + **zero-new-crate Rust `dsfront`** + **Python stdlib `tsi_harness` / `dreaming`**, keeping **100% unmodified stock target weights on disk**. Full Wave 5 multi-hour benchmark suites are intentionally skipped pending the upcoming new benchmark suite; all engineering, SASS, sanitizer, GPU invariant, Rust, Python, live KL parity, and 10-way live end-to-end checks passed:
 
