@@ -26,12 +26,15 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, dataclass, field
+import heapq
 import json
 import math
 import os
 from pathlib import Path
+import random
+import re
 import time
-from typing import Any
+from typing import Any, Callable, Sequence
 import urllib.request
 
 # Exact 8 canonical prompts matching `~/ds1214/kl_parity_gate.py`
@@ -537,6 +540,594 @@ def build_layer_sweep_plan(
 
 
 # ============================================================================
+# 2B. Fast 5-Step Binary-Group 40-Layer Bisect & Pareto Ranking (`L=2..38`)
+# ============================================================================
+
+
+def format_layer_range_spec(layers: Sequence[int]) -> str:
+    """Compress sorted layer indices into `DSGB10_*_FP8_LAYERS` syntax (e.g. `0-1,18-19,38-39`)."""
+    uniq = sorted({int(x) for x in layers})
+    if not uniq:
+        return ""
+    ranges: list[str] = []
+    start = prev = uniq[0]
+    for x in uniq[1:]:
+        if x == prev + 1:
+            prev = x
+        else:
+            ranges.append(f"{start}" if start == prev else f"{start}-{prev}")
+            start = prev = x
+    ranges.append(f"{start}" if start == prev else f"{start}-{prev}")
+    return ",".join(ranges)
+
+
+def parse_layer_range_spec(spec: str, *, num_layers: int = 40) -> list[int]:
+    """Parse `DSGB10_*_FP8_LAYERS` syntax (e.g. `2-38` or `0,1,18-19,39`) into sorted layer indices."""
+    out: set[int] = set()
+    for tok in (spec or "").replace(" ", "").split(","):
+        if not tok:
+            continue
+        if "-" in tok:
+            a_s, b_s = tok.split("-", 1)
+            a, b = int(a_s), int(b_s)
+            if a > b:
+                a, b = b, a
+            for L in range(max(0, a), min(num_layers - 1, b) + 1):
+                out.add(L)
+        else:
+            L = int(tok)
+            if 0 <= L < num_layers:
+                out.add(L)
+    return sorted(out)
+
+
+@dataclass(frozen=True)
+class BinaryBisectCandidate:
+    rank: int
+    top_k_layers: tuple[int, ...]
+    protected_layers: tuple[int, ...]
+    dec_fp8_layers: str
+    pf_fp8_layers: str
+    kl_reduction: float
+    estimated_speed_cost_pct: float
+    pareto_efficiency: float  # kl_reduction / estimated_speed_cost_pct
+    pareto_optimal: bool = False
+    setenv_cli: str = ""
+
+
+def build_binary_group_bisect_plan(
+    *,
+    start_layer: int = 2,
+    end_layer: int = 38,
+    protected_layers: tuple[int, ...] = (0, 1, 39),
+    max_steps: int = 5,
+    cost_per_layer_pct: float = 0.45,
+) -> dict[str, Any]:
+    """Build the 5-step binary-group bisect tree across `L=2..38` (37 layers -> ~8-10 adaptive probes).
+
+    At each binary step, promoting a group `G` to FP8 (`DSGB10_DEC_FP8_LAYERS` + `DSGB10_PF_FP8_LAYERS`)
+    measures `ΔKL(G)` while its complement `parent \\ G` is inferred immediately (`ΔKL(parent) - ΔKL(G)`),
+    cutting 40 single-layer probes down to ~8-10 probes to pinpoint the top-4 KL-sensitive layers!
+    """
+    prot = tuple(sorted(set(protected_layers)))
+    all_cands = [L for L in range(start_layer, end_layer + 1) if L not in prot]
+    steps: list[dict[str, Any]] = []
+    cur_groups: list[list[int]] = [all_cands]
+
+    for step_idx in range(1, max_steps + 1):
+        next_groups: list[list[int]] = []
+        step_probes: list[dict[str, Any]] = []
+        for g in cur_groups:
+            if len(g) <= 1:
+                next_groups.append(g)
+                continue
+            mid = len(g) // 2
+            left, right = g[:mid], g[mid:]
+            next_groups.append(left)
+            next_groups.append(right)
+            dec_spec = format_layer_range_spec(list(prot) + left)
+            pf_spec = format_layer_range_spec(list(prot) + left)
+            step_probes.append(
+                {
+                    "probe_id": f"s{step_idx}_L{left[0]}_{left[-1]}",
+                    "parent_range": format_layer_range_spec(g),
+                    "probe_group": left,
+                    "complement_group": right,
+                    "DSGB10_DEC_FP8_LAYERS": dec_spec,
+                    "DSGB10_PF_FP8_LAYERS": pf_spec,
+                    "setenv_cli": f"--setenv DSGB10_DEC_FP8_LAYERS={dec_spec} --setenv DSGB10_PF_FP8_LAYERS={pf_spec}",
+                    "estimated_speed_cost_pct": round(len(left) * cost_per_layer_pct, 3),
+                }
+            )
+        steps.append(
+            {
+                "step": step_idx,
+                "active_groups": len(next_groups),
+                "max_group_size": max((len(x) for x in next_groups), default=0),
+                "split_probes": step_probes,
+            }
+        )
+        cur_groups = next_groups
+
+    return {
+        "candidate_range": f"{start_layer}-{end_layer}",
+        "num_candidate_layers": len(all_cands),
+        "protected_layers": list(prot),
+        "max_steps": max_steps,
+        "expected_adaptive_probes_top4": "8-10",
+        "cost_per_layer_pct": cost_per_layer_pct,
+        "anchor_all_mxfp4": {
+            "DSGB10_DEC_FP8_LAYERS": format_layer_range_spec(prot),
+            "DSGB10_PF_FP8_LAYERS": format_layer_range_spec(prot),
+        },
+        "anchor_all_fp8": {
+            "DSGB10_DEC_FP8_LAYERS": format_layer_range_spec(list(prot) + all_cands),
+            "DSGB10_PF_FP8_LAYERS": format_layer_range_spec(list(prot) + all_cands),
+        },
+        "steps": steps,
+    }
+
+
+def rank_layer_candidates_pareto(
+    layer_scores: dict[int, float],
+    *,
+    protected_layers: tuple[int, ...] = (0, 1, 39),
+    candidate_ks: tuple[int, ...] = (1, 2, 3, 4, 6, 8),
+    cost_per_layer_pct: float = 0.45,
+) -> list[BinaryBisectCandidate]:
+    """Build cumulative FP8-promoted layer candidates and rank by `(KL_reduction / speed_cost)` Pareto frontier."""
+    prot = tuple(sorted(set(protected_layers)))
+    ranked_layers = sorted(layer_scores.items(), key=lambda kv: (-kv[1], kv[0]))
+    raw_cands: list[BinaryBisectCandidate] = []
+
+    for k in candidate_ks:
+        if k <= 0 or k > len(ranked_layers):
+            continue
+        chosen = [L for L, _ in ranked_layers[:k]]
+        kl_red = sum(max(0.0, float(v)) for _, v in ranked_layers[:k])
+        spd_cost = max(1e-6, k * float(cost_per_layer_pct))
+        eff = kl_red / spd_cost
+        spec = format_layer_range_spec(list(prot) + chosen)
+        raw_cands.append(
+            BinaryBisectCandidate(
+                rank=0,
+                top_k_layers=tuple(chosen),
+                protected_layers=prot,
+                dec_fp8_layers=spec,
+                pf_fp8_layers=spec,
+                kl_reduction=round(kl_red, 6),
+                estimated_speed_cost_pct=round(spd_cost, 3),
+                pareto_efficiency=round(eff, 6),
+                pareto_optimal=False,
+                setenv_cli=f"--setenv DSGB10_DEC_FP8_LAYERS={spec} --setenv DSGB10_PF_FP8_LAYERS={spec}",
+            )
+        )
+
+    # Pareto frontier: maximize kl_reduction while minimizing estimated_speed_cost_pct
+    pareto_ks: set[tuple[int, ...]] = set()
+    for a in raw_cands:
+        dominated = False
+        for b in raw_cands:
+            if a.top_k_layers == b.top_k_layers:
+                continue
+            if (b.kl_reduction >= a.kl_reduction) and (b.estimated_speed_cost_pct <= a.estimated_speed_cost_pct):
+                if (b.kl_reduction > a.kl_reduction + 1e-9) or (b.estimated_speed_cost_pct < a.estimated_speed_cost_pct - 1e-9):
+                    dominated = True
+                    break
+        if not dominated:
+            pareto_ks.add(a.top_k_layers)
+
+    # Sort primarily by pareto_efficiency descending, then kl_reduction descending
+    raw_cands.sort(key=lambda c: (-c.pareto_efficiency, -c.kl_reduction))
+    return [
+        BinaryBisectCandidate(
+            **{
+                **asdict(c),
+                "rank": idx,
+                "pareto_optimal": c.top_k_layers in pareto_ks,
+            }
+        )
+        for idx, c in enumerate(raw_cands, 1)
+    ]
+
+
+def run_adaptive_binary_bisect(
+    measure_group_kl_reduction: Callable[[list[int]], float],
+    *,
+    start_layer: int = 2,
+    end_layer: int = 38,
+    protected_layers: tuple[int, ...] = (0, 1, 39),
+    top_k: int = 4,
+    max_probes: int = 12,
+    cost_per_layer_pct: float = 0.45,
+    baseline_total_kl: float | None = None,
+) -> dict[str, Any]:
+    """Adaptive 5-step priority-queue binary-group bisector isolating top-K sensitive layers in ~8-10 probes.
+
+    Each binary split of group `G = L ∪ R` measures ONLY `L` (1 probe) and infers `R ≈ max(0, kl(G) - kl(L))`,
+    always expanding the highest-KL unsplit interval until the top-K singletons strictly dominate all
+    remaining unsplit intervals (or `max_probes` is reached).
+    """
+    prot = tuple(sorted(set(protected_layers)))
+    all_cands = [L for L in range(start_layer, end_layer + 1) if L not in prot]
+    probe_log: list[dict[str, Any]] = []
+
+    def _probe(group: list[int], step: int, reason: str) -> float:
+        val = max(0.0, float(measure_group_kl_reduction(list(group))))
+        spec = format_layer_range_spec(list(prot) + group)
+        probe_log.append(
+            {
+                "probe_idx": len(probe_log) + 1,
+                "step": step,
+                "group": list(group),
+                "group_range": format_layer_range_spec(group),
+                "kl_reduction": round(val, 6),
+                "DSGB10_DEC_FP8_LAYERS": spec,
+                "DSGB10_PF_FP8_LAYERS": spec,
+                "reason": reason,
+            }
+        )
+        return val
+
+    total_kl = float(baseline_total_kl) if baseline_total_kl is not None else _probe(all_cands, 0, "anchor_all_candidates")
+
+    # Max-heap of (-kl_est, step, tie_id, group_tuple) for unsplit intervals with len > 1
+    heap: list[tuple[float, int, int, tuple[int, ...]]] = []
+    tie = 0
+    heapq.heappush(heap, (-total_kl, 0, tie, tuple(all_cands)))
+    singletons: dict[int, float] = {}
+
+    while heap and len(probe_log) < max_probes:
+        neg_est, depth, _, grp_t = heapq.heappop(heap)
+        est = -neg_est
+        grp = list(grp_t)
+
+        # Early stop when we already isolated >= top_k singletons whose k-th score strictly beats the best remaining group
+        if len(singletons) >= top_k:
+            kth_score = sorted(singletons.values(), reverse=True)[top_k - 1]
+            if kth_score >= est:
+                heapq.heappush(heap, (neg_est, depth, tie, grp_t))
+                break
+
+        if len(grp) == 1:
+            singletons[grp[0]] = est
+            continue
+
+        mid = len(grp) // 2
+        left, right = grp[:mid], grp[mid:]
+        left_kl = _probe(left, depth + 1, f"bisect_left_of_{format_layer_range_spec(grp)}")
+        right_kl = max(0.0, est - left_kl)
+
+        for sub, sub_kl in ((left, left_kl), (right, right_kl)):
+            if len(sub) == 1:
+                singletons[sub[0]] = sub_kl
+            else:
+                tie += 1
+                heapq.heappush(heap, (-sub_kl, depth + 1, tie, tuple(sub)))
+
+    # Distribute any remaining unsplit interval mass uniformly across its constituent layers as upper-bound estimates
+    layer_scores = dict(singletons)
+    for neg_est, _, _, grp_t in heap:
+        per_l = max(0.0, -neg_est) / max(len(grp_t), 1)
+        for L in grp_t:
+            layer_scores.setdefault(L, per_l)
+
+    top_layers = [L for L, _ in sorted(singletons.items(), key=lambda kv: (-kv[1], kv[0]))[:top_k]]
+    if len(top_layers) < top_k:
+        for L, _ in sorted(layer_scores.items(), key=lambda kv: (-kv[1], kv[0])):
+            if L not in top_layers:
+                top_layers.append(L)
+            if len(top_layers) >= top_k:
+                break
+
+    cand_ks = tuple(sorted({1, 2, min(top_k, len(layer_scores)), min(6, len(layer_scores))}))
+    pareto_cands = rank_layer_candidates_pareto(
+        layer_scores,
+        protected_layers=prot,
+        candidate_ks=cand_ks,
+        cost_per_layer_pct=cost_per_layer_pct,
+    )
+    return {
+        "probes_used": len(probe_log),
+        "max_probes": max_probes,
+        "top_k": top_k,
+        "top_layers": top_layers,
+        "isolated_singletons": {str(k): round(v, 6) for k, v in sorted(singletons.items(), key=lambda kv: -kv[1])},
+        "recommended_dec_fp8_layers": format_layer_range_spec(list(prot) + top_layers),
+        "recommended_pf_fp8_layers": format_layer_range_spec(list(prot) + top_layers),
+        "pareto_candidates": [asdict(c) for c in pareto_cands],
+        "probe_log": probe_log,
+    }
+
+
+# ============================================================================
+# 2C. Long-Context (32K-128K) `DSGB10_PF_IDX_TOPK_SCHED` Validator
+# ============================================================================
+
+DEFAULT_UNIFORM_TOPK_SCHED = "2-39:512"
+DEFAULT_BALANCED_TOPK_SCHED = "2-11:384,12-27:768,28-39:384"
+
+
+def parse_topk_schedule(
+    sched_str: str | None,
+    *,
+    num_layers: int = 40,
+    default_k: int = 512,
+    k_min: int = 64,
+    k_max: int = 4096,
+) -> list[int]:
+    """Exact mirror of `engine/model/prefill.h` `parse_idx_topk_sched` (L0..1=0 dense; L2..39 rounded to mult of 64)."""
+    layer_k = [0, 0] + [default_k] * max(0, num_layers - 2)
+    if not sched_str or not sched_str.strip():
+        return layer_k
+    for item in sched_str.split(","):
+        tok = item.strip()
+        if not tok or ":" not in tok:
+            continue
+        rng_s, k_s = tok.split(":", 1)
+        try:
+            kv = int(k_s.strip())
+        except ValueError:
+            continue
+        k = 0 if kv <= 0 else max(k_min, min(k_max, ((kv + 32) // 64) * 64))
+        rng_s = rng_s.strip()
+        if "-" in rng_s:
+            a_s, b_s = rng_s.split("-", 1)
+            a, b = int(a_s.strip()), int(b_s.strip())
+        else:
+            a = b = int(rng_s)
+        if a > b:
+            a, b = b, a
+        for L in range(max(2, a), min(num_layers - 1, b) + 1):
+            layer_k[L] = k
+    return layer_k
+
+
+def compare_topk_schedules(
+    baseline_sched: str = DEFAULT_UNIFORM_TOPK_SCHED,
+    candidate_sched: str = DEFAULT_BALANCED_TOPK_SCHED,
+    *,
+    num_layers: int = 40,
+) -> dict[str, Any]:
+    """Compare per-band KV read budgets and middle-layer visibility between two `TOPK_SCHED` policies."""
+    base_k = parse_topk_schedule(baseline_sched, num_layers=num_layers)
+    cand_k = parse_topk_schedule(candidate_sched, num_layers=num_layers)
+
+    def _stats(arr: list[int]) -> dict[str, Any]:
+        sparse = arr[2:]
+        early = arr[2:12]
+        mid = arr[12:28]
+        late = arr[28:num_layers]
+        return {
+            "total_kv_reads": sum(sparse),
+            "mean_k": round(sum(sparse) / max(len(sparse), 1), 2),
+            "early_mean_k": round(sum(early) / max(len(early), 1), 2),
+            "middle_mean_k": round(sum(mid) / max(len(mid), 1), 2),
+            "late_mean_k": round(sum(late) / max(len(late), 1), 2),
+            "max_k": max(sparse) if sparse else 0,
+            "per_layer_k": arr,
+        }
+
+    b_st = _stats(base_k)
+    c_st = _stats(cand_k)
+    mid_gain_pct = round(((c_st["middle_mean_k"] - b_st["middle_mean_k"]) / max(b_st["middle_mean_k"], 1e-6)) * 100.0, 2)
+    kv_delta_pct = round(((c_st["total_kv_reads"] - b_st["total_kv_reads"]) / max(b_st["total_kv_reads"], 1e-6)) * 100.0, 2)
+    return {
+        "baseline_sched": baseline_sched,
+        "candidate_sched": candidate_sched,
+        "baseline": b_st,
+        "candidate": c_st,
+        "middle_visibility_gain_pct": mid_gain_pct,
+        "total_kv_reads_delta_pct": kv_delta_pct,
+    }
+
+
+def _make_filler_block(block_idx: int, rng: random.Random) -> str:
+    """Deterministic unique telemetry prose filler (~42 tokens/block) avoiding repetitive token collapse."""
+    subsystems = ("ring_fabric", "kv_paging", "sparse_indexer", "mhc_router", "engram_cache", "dma_scheduler")
+    regions = ("sector-A", "sector-B", "sector-C", "sector-D", "rack-01", "rack-02")
+    sub = subsystems[block_idx % len(subsystems)]
+    reg = regions[(block_idx // 3) % len(regions)]
+    lat = round(1.1 + rng.random() * 18.5, 2)
+    bw = round(180.0 + rng.random() * 75.0, 1)
+    crc = f"{rng.randrange(0x10000000, 0xFFFFFFFF):08x}"
+    return (
+        f"[LOG-{block_idx:05d}] subsystem={sub} zone={reg} latency_ms={lat:.2f} "
+        f"bandwidth_gbs={bw:.1f} checksum=0x{crc} status=nominal; routine telemetry heartbeat recorded.\n"
+    )
+
+
+def build_long_context_eval_suite(
+    *,
+    context_tokens: int = 32_768,
+    seed: int = 20261220,
+) -> list[dict[str, Any]]:
+    """Generate deterministic long-context (32K-128K) multi-needle, exact-copy & multi-hop state tasks."""
+    rng = random.Random(seed)
+    # ~4 chars per token; each filler line is ~155 chars (~39 tokens)
+    target_chars = max(2048, int(context_tokens) * 4)
+    est_blocks = max(12, target_chars // 155)
+
+    def _assemble_with_inserts(inserts: list[tuple[float, str]]) -> str:
+        by_pos: dict[int, list[str]] = {}
+        for frac, text in inserts:
+            idx = max(1, min(est_blocks - 1, int(round(frac * est_blocks))))
+            by_pos.setdefault(idx, []).append(text)
+        parts: list[str] = []
+        for i in range(est_blocks):
+            parts.append(_make_filler_block(i, rng))
+            if i in by_pos:
+                parts.extend(by_pos[i])
+        return "".join(parts)
+
+    # Task 1: Multi-Needle (4 passkeys spanning early, lost-in-the-middle 38%/62%, and late)
+    needles = [
+        ("ALPHA_KEY", f"NK-{rng.randrange(100000, 999999)}-A", 0.12),
+        ("BETA_KEY", f"NK-{rng.randrange(100000, 999999)}-B", 0.38),
+        ("GAMMA_KEY", f"NK-{rng.randrange(100000, 999999)}-G", 0.62),
+        ("DELTA_KEY", f"NK-{rng.randrange(100000, 999999)}-D", 0.88),
+    ]
+    t1_ctx = _assemble_with_inserts(
+        [(frac, f"\n>>> VERIFIED_RECORD {k} = {v} <<<\n") for k, v, frac in needles]
+    )
+    t1_expected = {k: v for k, v, _ in needles}
+    t1_prompt = (
+        f"{t1_ctx}\n\n"
+        "Extract the exact values of ALPHA_KEY, BETA_KEY, GAMMA_KEY, and DELTA_KEY from the logs above. "
+        "Return ONLY a JSON object mapping each key name to its exact string value."
+    )
+
+    # Task 2: Exact-Copy Verbatim Block at 50% middle depth
+    copy_block = "\n".join(
+        [
+            "def compute_layer_budget(layer_idx: int) -> int:",
+            "    if layer_idx < 2:",
+            "        return 0",
+            "    if 12 <= layer_idx <= 27:",
+            "        return 768",
+            "    return 384",
+        ]
+    )
+    t2_ctx = _assemble_with_inserts(
+        [(0.50, f"\n--- BEGIN_VERBATIM_SNIPPET ---\n{copy_block}\n--- END_VERBATIM_SNIPPET ---\n")]
+    )
+    t2_prompt = (
+        f"{t2_ctx}\n\n"
+        "Reproduce the exact contents between BEGIN_VERBATIM_SNIPPET and END_VERBATIM_SNIPPET verbatim "
+        "inside a single fenced code block without modifying any characters."
+    )
+
+    # Task 3: Multi-Hop State-Tracking Chain across 4 distant depths (15%, 40%, 65%, 85%)
+    v0 = 17
+    v1 = v0 + 29  # 46
+    v2 = v1 * 3   # 138
+    v3 = v2 - 19  # 119
+    final_tag = f"STATE-FINAL-{v3}"
+    hops = [
+        (0.15, f"\n[STATE_HOP_1] register=OMEGA set_initial={v0} next_register=SIGMA\n"),
+        (0.40, "\n[STATE_HOP_2] register=SIGMA op=add(OMEGA, 29) next_register=THETA\n"),
+        (0.65, "\n[STATE_HOP_3] register=THETA op=mul(SIGMA, 3) next_register=KAPPA\n"),
+        (0.85, "\n[STATE_HOP_4] register=KAPPA op=sub(THETA, 19) format='STATE-FINAL-<KAPPA>'\n"),
+    ]
+    t3_ctx = _assemble_with_inserts(hops)
+    t3_prompt = (
+        f"{t3_ctx}\n\n"
+        "Follow STATE_HOP_1 through STATE_HOP_4 in order, compute OMEGA, SIGMA, THETA, and KAPPA, "
+        "and end your answer with the exact formatted token `STATE-FINAL-<KAPPA>`."
+    )
+
+    return [
+        {
+            "task_id": f"multi_needle_{context_tokens}",
+            "category": "multi_needle",
+            "context_tokens_target": context_tokens,
+            "prompt_chars": len(t1_prompt),
+            "est_prompt_tokens": len(t1_prompt) // 4,
+            "prompt": t1_prompt,
+            "expected": t1_expected,
+            "reference_answer": json.dumps(t1_expected),
+        },
+        {
+            "task_id": f"exact_copy_{context_tokens}",
+            "category": "exact_copy",
+            "context_tokens_target": context_tokens,
+            "prompt_chars": len(t2_prompt),
+            "est_prompt_tokens": len(t2_prompt) // 4,
+            "prompt": t2_prompt,
+            "expected": copy_block,
+            "reference_answer": f"```python\n{copy_block}\n```",
+        },
+        {
+            "task_id": f"multihop_state_{context_tokens}",
+            "category": "multihop_state",
+            "context_tokens_target": context_tokens,
+            "prompt_chars": len(t3_prompt),
+            "est_prompt_tokens": len(t3_prompt) // 4,
+            "prompt": t3_prompt,
+            "expected": {"final_token": final_tag, "hops": [str(v0), str(v1), str(v2), str(v3)]},
+            "reference_answer": f"OMEGA={v0}, SIGMA={v1}, THETA={v2}, KAPPA={v3}. {final_tag}",
+        },
+    ]
+
+
+def score_long_context_response(task: dict[str, Any], response_text: str) -> dict[str, Any]:
+    """Deterministically score multi-needle, exact-copy, or multi-hop state response in `[0.0, 1.0]`."""
+    cat = task["category"]
+    text = response_text or ""
+    if cat == "multi_needle":
+        exp: dict[str, str] = task["expected"]
+        hits = sum(1 for v in exp.values() if v in text)
+        score = hits / max(len(exp), 1)
+        return {"passed": hits == len(exp), "score": round(score, 4), "hits": hits, "total": len(exp)}
+    if cat == "exact_copy":
+        exp_block = str(task["expected"]).strip()
+        m = re.search(r"```[a-zA-Z0-9_+-]*\n([\s\S]*?)```", text)
+        cand = (m.group(1) if m else text).strip()
+        exact = cand == exp_block or exp_block in cand
+        exp_lines = exp_block.splitlines()
+        line_hits = sum(1 for ln in exp_lines if ln in cand)
+        score = 1.0 if exact else (line_hits / max(len(exp_lines), 1))
+        return {"passed": exact, "score": round(score, 4), "exact_copy": exact, "line_hits": line_hits, "total_lines": len(exp_lines)}
+    # multihop_state
+    exp_d = task["expected"]
+    final_ok = exp_d["final_token"] in text
+    hop_hits = sum(1 for h in exp_d["hops"] if re.search(rf"\b{re.escape(h)}\b", text))
+    score = 1.0 if final_ok else 0.5 * (hop_hits / max(len(exp_d["hops"]), 1))
+    return {"passed": final_ok, "score": round(score, 4), "final_exact": final_ok, "hop_hits": hop_hits, "total_hops": len(exp_d["hops"])}
+
+
+def run_topk_sched_eval(
+    *,
+    context_lengths: Sequence[int] = (32_768, 65_536, 131_072),
+    baseline_sched: str = DEFAULT_UNIFORM_TOPK_SCHED,
+    candidate_sched: str = DEFAULT_BALANCED_TOPK_SCHED,
+    dry_run: bool = True,
+    url: str = "http://127.0.0.1:8888/v1",
+    api_key: str = "",
+    model: str = "DeepSeek-V4.1-Flash-1214",
+    max_tokens: int = 256,
+    seed: int = 20261220,
+) -> dict[str, Any]:
+    """Validate `TOPK_SCHED` schedules & execute long-context suite (dry-run offline OR live endpoint)."""
+    sched_cmp = compare_topk_schedules(baseline_sched, candidate_sched)
+    task_results: list[dict[str, Any]] = []
+    for ctx_len in context_lengths:
+        suite = build_long_context_eval_suite(context_tokens=int(ctx_len), seed=seed + int(ctx_len))
+        for task in suite:
+            if dry_run:
+                resp_txt = task["reference_answer"]
+                wall_s = 0.0
+            else:
+                res = _query_probe_prompt(url, api_key, model, task["prompt"], max_tokens=max_tokens, timeout_s=300.0)
+                resp_txt = res["content"]
+                wall_s = res["wall_s"]
+            sc = score_long_context_response(task, resp_txt)
+            task_results.append(
+                {
+                    "task_id": task["task_id"],
+                    "category": task["category"],
+                    "context_tokens_target": task["context_tokens_target"],
+                    "est_prompt_tokens": task["est_prompt_tokens"],
+                    "wall_s": wall_s,
+                    **sc,
+                }
+            )
+    mean_score = round(sum(r["score"] for r in task_results) / max(len(task_results), 1), 4)
+    passed_cnt = sum(1 for r in task_results if r["passed"])
+    return {
+        "mode": "dry_run" if dry_run else "live",
+        "schedule_comparison": sched_cmp,
+        "summary": {
+            "tasks_total": len(task_results),
+            "tasks_passed": passed_cnt,
+            "mean_score": mean_score,
+            "context_lengths": [int(c) for c in context_lengths],
+        },
+        "tasks": task_results,
+    }
+
+
+# ============================================================================
 # 3. Loading Results, Pareto Ranking & Sensitivity Table Formatting
 # ============================================================================
 
@@ -849,6 +1440,32 @@ def main(argv: list[str] | None = None) -> int:
     p_pl.add_argument("--no-hadamard", action="store_true")
     p_pl.add_argument("--out", default="", help="Optional JSON output path")
 
+    p_bb = sub.add_parser(
+        "plan-binary-bisect",
+        help="5-step binary-group bisect across L=2..38 (~8-10 probes for top-4 layers) + Pareto candidate ranking",
+    )
+    p_bb.add_argument("--layers", default="2-38", help="Candidate layer range to bisect (default: 2-38)")
+    p_bb.add_argument("--protected", default="0,1,39", help="Always-FP8 protected layers (default: 0,1,39)")
+    p_bb.add_argument("--top-k", type=int, default=4, help="Number of top sensitive layers to isolate (default: 4)")
+    p_bb.add_argument("--max-probes", type=int, default=10, help="Adaptive probe budget (default: 10)")
+    p_bb.add_argument("--cost-per-layer-pct", type=float, default=0.45, help="Estimated speed cost % per FP8-promoted layer")
+    p_bb.add_argument("--observations", default="", help="Optional JSON mapping layer_idx -> kl_reduction to run adaptive bisect immediately")
+    p_bb.add_argument("--out", default="", help="Optional JSON output path")
+
+    p_tk = sub.add_parser(
+        "eval-topk-sched",
+        help="Long-context (32K-128K) multi-needle / exact-copy / multi-hop validator for DSGB10_PF_IDX_TOPK_SCHED",
+    )
+    p_tk.add_argument("--baseline-sched", default=DEFAULT_UNIFORM_TOPK_SCHED, help="Baseline uniform schedule (default: 2-39:512)")
+    p_tk.add_argument("--candidate-sched", default=DEFAULT_BALANCED_TOPK_SCHED, help="Candidate layer-balanced schedule")
+    p_tk.add_argument("--context-tokens", default="32768,65536,131072", help="Comma-separated context token targets")
+    p_tk.add_argument("--dry-run", action="store_true", help="Run offline schedule budget & prompt-suite self-check without hitting live endpoint")
+    p_tk.add_argument("--url", default="http://127.0.0.1:8888/v1")
+    p_tk.add_argument("--model", default="DeepSeek-V4.1-Flash-1214")
+    p_tk.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", ""))
+    p_tk.add_argument("--max-tokens", type=int, default=256)
+    p_tk.add_argument("--out", default="", help="Optional JSON report output path")
+
     p_an = sub.add_parser("analyze", help="Analyze trial KL/speed JSONs against golden baseline & emit Pareto table")
     p_an.add_argument("--gold", required=True, help="Path to golden baseline kl_vs_gold.json")
     p_an.add_argument("--pure-fp8-anchor", default="", help="Optional path to Wave 4 kl_pure_fp8_w4.json")
@@ -900,6 +1517,77 @@ def main(argv: list[str] | None = None) -> int:
         print(f"# Wave 5 Per-Layer MXFP4 Sensitivity Plan ({args.granularity}, {len(plan)} trials)")
         for t in plan:
             print(f"  {t.trial_id:26s} | {t.target_flag:15s} | {t.target_value:20s} | {t.notes}")
+        return 0
+
+    if args.cmd == "plan-binary-bisect":
+        cand_layers = parse_layer_range_spec(args.layers)
+        prot_layers = tuple(parse_layer_range_spec(args.protected))
+        lo = min(cand_layers) if cand_layers else 2
+        hi = max(cand_layers) if cand_layers else 38
+        plan_obj = build_binary_group_bisect_plan(
+            start_layer=lo,
+            end_layer=hi,
+            protected_layers=prot_layers,
+            max_steps=5,
+            cost_per_layer_pct=args.cost_per_layer_pct,
+        )
+        if args.observations:
+            obs_raw = json.loads(Path(os.path.expanduser(args.observations)).read_text(encoding="utf-8"))
+            obs_map = {int(k): float(v) for k, v in obs_raw.items()}
+            plan_obj["adaptive_bisect"] = run_adaptive_binary_bisect(
+                lambda grp: sum(obs_map.get(L, 0.0) for L in grp),
+                start_layer=lo,
+                end_layer=hi,
+                protected_layers=prot_layers,
+                top_k=args.top_k,
+                max_probes=args.max_probes,
+                cost_per_layer_pct=args.cost_per_layer_pct,
+            )
+        if args.out:
+            outp = Path(args.out)
+            outp.parent.mkdir(parents=True, exist_ok=True)
+            outp.write_text(json.dumps(plan_obj, indent=2) + "\n", encoding="utf-8")
+        print(
+            f"# Wave 5 Fast 5-Step Binary-Group Bisect (L={lo}..{hi}, {plan_obj['num_candidate_layers']} layers, "
+            f"expected {plan_obj['expected_adaptive_probes_top4']} adaptive probes)"
+        )
+        for st in plan_obj["steps"]:
+            print(f"  Step {st['step']}: {st['active_groups']} groups (max size={st['max_group_size']}, {len(st['split_probes'])} split definitions)")
+        if "adaptive_bisect" in plan_obj:
+            ab = plan_obj["adaptive_bisect"]
+            print(
+                f"  Adaptive result: probes={ab['probes_used']}, top-{args.top_k}={ab['top_layers']}, "
+                f"DEC_FP8={ab['recommended_dec_fp8_layers']}, PF_FP8={ab['recommended_pf_fp8_layers']}"
+            )
+        return 0
+
+    if args.cmd == "eval-topk-sched":
+        ctxs = [int(x.strip()) for x in args.context_tokens.split(",") if x.strip()]
+        res = run_topk_sched_eval(
+            context_lengths=ctxs,
+            baseline_sched=args.baseline_sched,
+            candidate_sched=args.candidate_sched,
+            dry_run=bool(args.dry_run),
+            url=args.url,
+            api_key=args.api_key,
+            model=args.model,
+            max_tokens=args.max_tokens,
+        )
+        if args.out:
+            outp = Path(args.out)
+            outp.parent.mkdir(parents=True, exist_ok=True)
+            outp.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
+        sc = res["schedule_comparison"]
+        print(
+            f"# Wave 5 TOPK_SCHED Eval ({res['mode']}) | "
+            f"baseline={sc['baseline_sched']} (mean K={sc['baseline']['mean_k']}) vs "
+            f"candidate={sc['candidate_sched']} (mean K={sc['candidate']['mean_k']}, "
+            f"middle visibility {sc['middle_visibility_gain_pct']:+.1f}%, total KV {sc['total_kv_reads_delta_pct']:+.2f}%)"
+        )
+        print(
+            f"  Tasks: {res['summary']['tasks_passed']}/{res['summary']['tasks_total']} passed "
+            f"(mean_score={res['summary']['mean_score']:.4f}, contexts={res['summary']['context_lengths']})"
+        )
         return 0
 
     if args.cmd == "analyze":

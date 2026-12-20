@@ -65,6 +65,7 @@ from cpu_sidecar import (  # noqa: E402
     MathVerificationReport,
     RepoSuffixAutomaton,
     StreamingSyntaxChecker,
+    compute_spare_cpu_workers,
     format_math_correction_hint,
     verify_thinking_arithmetic,
 )
@@ -112,8 +113,61 @@ _TSI_SUFFIXES: tuple[tuple[str, str], ...] = (
     ("-r5", "r5"),
 )
 
+# Virtual model suffixes advertised by `/v1/models` that pass straight through to upstream
+# verbatim (preserving exact `model` string & zero-buffering SSE / tool calls).
+_PASSTHROUGH_VIRTUAL_SUFFIXES: tuple[str, ...] = ("-adaptive",)
+
+# All known upstream or companion virtual suffixes (never double-suffixed when expanding `/v1/models`).
+_ALL_VIRTUAL_SUFFIXES: tuple[str, ...] = (
+    tuple(s for s, _ in _TSI_SUFFIXES)
+    + _PASSTHROUGH_VIRTUAL_SUFFIXES
+    + ("-loop", "-smart", "-strict")
+)
+
 _TRUE_STRINGS = frozenset(("1", "true", "yes", "on"))
 _FALSE_STRINGS = frozenset(("0", "false", "no", "off"))
+
+
+def load_upstream_api_key(
+    *,
+    api_key: str = "",
+    api_key_file: str = "",
+    allow_default_files: bool = True,
+) -> str:
+    """Resolve upstream bearer API key from explicit arg, file, or standard env/key-file fallbacks."""
+    if api_key and api_key.strip():
+        return api_key.strip()
+    env_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if env_key:
+        return env_key
+    candidates: list[str] = []
+    if api_key_file and api_key_file.strip():
+        candidates.append(api_key_file.strip())
+    if allow_default_files:
+        if os.environ.get("DSGB10_KEY_FILE"):
+            candidates.append(os.environ["DSGB10_KEY_FILE"])
+        candidates.append(str(Path.home() / ".ds1214_token"))
+        candidates.append(str(Path.home() / "api-key"))
+    for cand in candidates:
+        p = Path(os.path.expanduser(cand))
+        try:
+            if p.is_file():
+                val = p.read_text(encoding="utf-8").strip()
+                if val:
+                    return val
+        except OSError:
+            continue
+    return ""
+
+
+def strip_passthrough_virtual_alias(model: str) -> tuple[str, str | None]:
+    """Return `(base_model, suffix)` if `model` ends with a pass-through virtual suffix like `-adaptive`."""
+    if not isinstance(model, str):
+        return "", None
+    for suffix in _PASSTHROUGH_VIRTUAL_SUFFIXES:
+        if model.endswith(suffix) and len(model) > len(suffix):
+            return model[: -len(suffix)], suffix
+    return model, None
 
 
 def normalize_upstream(upstream: str) -> str:
@@ -166,6 +220,8 @@ class TSIServerConfig:
     deepconf_warmup_tokens: int = 24
     deepconf_window_size: int = 16
     verify_think_math: bool = False
+    cpu_workers: int | None = None
+    upstream_api_key: str = ""
 
 
 @dataclass(frozen=True)
@@ -257,11 +313,13 @@ def resolve_tsi_request(
 
     has_explicit_tsi = (tsi_flag is True) or (hdr_mode is not None) or (hdr_k is not None) or (hdr_verify is not None)
     if alias_mode is None and not has_explicit_tsi and not compact_enabled:
+        _, pt_suffix = strip_passthrough_virtual_alias(raw_model)
+        pt_mode = "adaptive_passthrough" if pt_suffix == "-adaptive" else "passthrough"
         return ResolvedTSIRequest(
             upstream_model=raw_model,
             requested_model=raw_model,
             active=False,
-            alias_mode="passthrough",
+            alias_mode=pt_mode,
             adaptive_effort=False,
             verify_code=False,
             k_samples=1,
@@ -1854,7 +1912,8 @@ class TSIEngine:
             low_effort=cfg.low_effort,
             high_effort=cfg.high_effort,
         )
-        self.sidecar_pool = GraceCPUSidecarPool()
+        self.sidecar_pool = GraceCPUSidecarPool(max_workers=cfg.cpu_workers)
+        self._started_monotonic = time.monotonic()
         self._custom_upstream = upstream_call is not None
         self._upstream_call = upstream_call or self._default_upstream_call
         self._stream_call = stream_call
@@ -1862,6 +1921,7 @@ class TSIEngine:
         self.stats: dict[str, int] = {
             "requests_total": 0,
             "passthrough_requests": 0,
+            "adaptive_passthrough_requests": 0,
             "tsi_requests": 0,
             "effort_low": 0,
             "effort_high": 0,
@@ -2955,6 +3015,8 @@ class TSIProxyHandler(BaseHTTPRequestHandler):
             v = self.headers.get(h)
             if v:
                 fwd_headers[h] = v
+        if "Authorization" not in fwd_headers and engine.cfg.upstream_api_key:
+            fwd_headers["Authorization"] = f"Bearer {engine.cfg.upstream_api_key}"
         if body:
             fwd_headers["Content-Length"] = str(len(body))
             fwd_headers.setdefault("Content-Type", "application/json")
@@ -3008,7 +3070,19 @@ class TSIProxyHandler(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
 
         if path == "/health":
-            self._send_json(200, {"status": "ok", "upstream": engine.upstream_base, "stats": engine.snapshot_stats()})
+            self._send_json(
+                200,
+                {
+                    "status": "ok",
+                    "service": "tsi-companion",
+                    "upstream": engine.upstream_base,
+                    "verify_code": engine.cfg.verify_code,
+                    "cpu_workers": engine.sidecar_pool.max_workers,
+                    "virtual_models": [s for s, _ in _TSI_SUFFIXES] + list(_PASSTHROUGH_VIRTUAL_SUFFIXES),
+                    "uptime_s": round(max(0.0, time.monotonic() - engine._started_monotonic), 2),
+                    "stats": engine.snapshot_stats(),
+                },
+            )
             return
 
         if path == "/v1/models":
@@ -3016,6 +3090,8 @@ class TSIProxyHandler(BaseHTTPRequestHandler):
             try:
                 hdrs = {"Connection": "close"}
                 auth = self.headers.get("Authorization")
+                if not auth and engine.cfg.upstream_api_key:
+                    auth = f"Bearer {engine.cfg.upstream_api_key}"
                 if auth:
                     hdrs["Authorization"] = auth
                 conn.request("GET", f"{prefix}/v1/models", headers=hdrs)
@@ -3027,11 +3103,19 @@ class TSIProxyHandler(BaseHTTPRequestHandler):
                 obj = json.loads(raw.decode("utf-8", "replace"))
                 data = list(obj.get("data") or [])
                 existing_ids = {str(m.get("id")) for m in data if isinstance(m, dict)}
-                # Expose opt-in TSI aliases alongside the untouched stock model(s)
-                base_models = [m for m in data if isinstance(m, dict) and m.get("id") and not str(m["id"]).endswith("-loop")]
+                # Expose opt-in TSI + pass-through virtual aliases ONLY on true base models (never double-suffix)
+                base_models = [
+                    m
+                    for m in data
+                    if isinstance(m, dict)
+                    and m.get("id")
+                    and (not m.get("root") or str(m.get("root")) == str(m["id"]))
+                    and not any(str(m["id"]).endswith(s) for s in _ALL_VIRTUAL_SUFFIXES)
+                ]
+                exposed_suffixes = [s for s, _ in _TSI_SUFFIXES] + list(_PASSTHROUGH_VIRTUAL_SUFFIXES)
                 for m in base_models:
                     mid = str(m["id"])
-                    for suffix, _ in _TSI_SUFFIXES:
+                    for suffix in exposed_suffixes:
                         alias_id = f"{mid}{suffix}"
                         if alias_id not in existing_ids:
                             alias_obj = dict(m)
@@ -3057,6 +3141,13 @@ class TSIProxyHandler(BaseHTTPRequestHandler):
                     {"id": req_id, "object": "model", "created": 0, "owned_by": "tsi-proxy", "root": base_id},
                 )
                 return
+            pt_base, pt_suffix = strip_passthrough_virtual_alias(req_id)
+            if pt_suffix is not None:
+                self._send_json(
+                    200,
+                    {"id": req_id, "object": "model", "created": 0, "owned_by": "tsi-proxy", "root": pt_base},
+                )
+                return
         self._proxy_raw_stream("GET", self.path, b"")
 
     def do_POST(self) -> None:  # noqa: N802
@@ -3071,6 +3162,17 @@ class TSIProxyHandler(BaseHTTPRequestHandler):
             try:
                 ant_obj = json.loads(raw_body.decode("utf-8"))
                 ant_model = str(ant_obj.get("model") or "") if isinstance(ant_obj, dict) else ""
+                _, pt_suffix = strip_passthrough_virtual_alias(ant_model)
+                if pt_suffix == "-adaptive":
+                    engine._inc("passthrough_requests")
+                    engine._inc("adaptive_passthrough_requests")
+                    self._proxy_raw_stream(
+                        "POST",
+                        self.path,
+                        raw_body,
+                        extra_resp_headers={"X-TSI-Mode": "adaptive-passthrough"},
+                    )
+                    return
                 base_m, ant_alias = strip_tsi_alias(ant_model)
                 if ant_alias is not None and isinstance(ant_obj, dict):
                     engine._inc("tsi_requests")
@@ -3100,10 +3202,19 @@ class TSIProxyHandler(BaseHTTPRequestHandler):
 
         resolved = resolve_tsi_request(payload, self.headers, engine.cfg)
         if not resolved.active:
-            # 100% UNTOUCHED DEFAULT PASS-THROUGH (exact raw body, exact SSE, exact tool calls!)
+            # 100% UNTOUCHED DEFAULT OR `-adaptive` VIRTUAL MODEL PASS-THROUGH (exact raw body, exact SSE, exact tool calls!)
             engine._inc("requests_total")
             engine._inc("passthrough_requests")
-            self._proxy_raw_stream("POST", self.path, raw_body)
+            if resolved.alias_mode == "adaptive_passthrough":
+                engine._inc("adaptive_passthrough_requests")
+                self._proxy_raw_stream(
+                    "POST",
+                    self.path,
+                    raw_body,
+                    extra_resp_headers={"X-TSI-Mode": "adaptive-passthrough"},
+                )
+            else:
+                self._proxy_raw_stream("POST", self.path, raw_body)
             return
 
         is_stream = bool(payload.get("stream"))
@@ -3135,6 +3246,8 @@ class TSIProxyHandler(BaseHTTPRequestHandler):
             return
 
         auth = self.headers.get("Authorization")
+        if not auth and engine.cfg.upstream_api_key:
+            auth = f"Bearer {engine.cfg.upstream_api_key}"
         status, resp, tsi_headers = engine.execute_tsi_completion(payload, resolved, auth_header=auth)
         if is_stream and status == 200 and isinstance(resp, dict):
             stream_opts = payload.get("stream_options")
@@ -3182,6 +3295,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--emergency-tokens", type=int, default=750_000, help="SIM compaction emergency token ceiling (default 750,000 for 1M ctx)")
     ap.add_argument("--recompact-min-new-turns", type=int, default=20, help="SIM compaction anti-thrash min new turns")
     ap.add_argument("--loop-guard", action="store_true", default=False, help="Enable deterministic reasoning loop sanitizer on -tsi")
+    ap.add_argument("--cpu-workers", type=int, default=0, help="Grace CPU sidecar worker count (0 = auto-cap strictly to spare cores)")
+    ap.add_argument("--api-key", default="", help="Optional upstream bearer API key (defaults to --api-key-file / DSGB10_KEY_FILE / ~/.ds1214_token / ~/api-key)")
+    ap.add_argument("--api-key-file", default="", help="Optional file containing upstream bearer API key")
     ap.add_argument("--upstream-timeout", type=float, default=300.0, help="Upstream request timeout seconds")
     return ap.parse_args(argv)
 
@@ -3190,6 +3306,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     host, port_s = args.listen.rsplit(":", 1)
     port = int(port_s)
+    cpu_workers = args.cpu_workers if args.cpu_workers > 0 else compute_spare_cpu_workers()
+    api_key = load_upstream_api_key(api_key=args.api_key, api_key_file=args.api_key_file)
     cfg = TSIServerConfig(
         upstream=args.upstream,
         low_effort=args.low_effort,
@@ -3211,13 +3329,16 @@ def main(argv: list[str] | None = None) -> None:
         upstream_timeout_s=args.upstream_timeout,
         max_repair_turns=max(0, args.max_repair_turns),
         loop_guard=args.loop_guard,
+        cpu_workers=cpu_workers,
+        upstream_api_key=api_key,
     )
     engine = TSIEngine(cfg)
     srv = TSIProxyHTTPServer((host, port), engine)
     print(
         f"tsi-proxy listening on http://{host}:{port}/v1 -> {engine.upstream_base}/v1 "
         f"(low={cfg.low_effort}, high={cfg.high_effort}, k={cfg.default_k}, "
-        f"verify_code={cfg.verify_code}, compact={cfg.compact_context_on_tsi}, "
+        f"verify_code={cfg.verify_code}, cpu_workers={engine.sidecar_pool.max_workers}, "
+        f"api_key={'loaded' if bool(api_key) else 'passthrough'}, compact={cfg.compact_context_on_tsi}, "
         f"emergency_tokens={cfg.compaction_cfg.max_emergency_tokens})",
         flush=True,
     )

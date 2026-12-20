@@ -20,10 +20,13 @@ import ast
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from fractions import Fraction
+import hashlib
+import json
 import math
 import os
 from pathlib import Path
 import re
+import struct
 import threading
 import time
 from typing import Any, Callable, Sequence
@@ -51,19 +54,47 @@ except ImportError:
 # ============================================================================
 
 
+def compute_spare_cpu_workers(
+    detected_cpus: int | None = None,
+    *,
+    reserved_cores: int = 6,
+    hard_cap: int = 12,
+) -> int:
+    """Compute bounded sidecar worker count that leaves pinned RDMA/Engram/engine cores untouched.
+
+    On a 20-core Grace node (6 cores reserved for RDMA comm proxies, Engram I/O, and engine main),
+    this auto-caps workers strictly within the remaining spare cores (default max 12).
+    """
+    detected = int(detected_cpus if detected_cpus is not None else (os.cpu_count() or 4))
+    if detected <= 2:
+        return max(1, detected)
+    if detected >= reserved_cores + 4:
+        spare = detected - reserved_cores
+    elif detected >= 6:
+        spare = detected - 2
+    else:
+        spare = detected
+    return max(2, min(int(hard_cap), int(spare)))
+
+
 class GraceCPUSidecarPool:
-    """Zero-GPU-cost CPU sidecar worker pool auto-sized for Grace ARMv9 host cores."""
+    """Zero-GPU-cost CPU sidecar worker pool auto-sized for spare Grace ARMv9 host cores."""
 
     def __init__(
         self,
         *,
         max_workers: int | None = None,
         prefer_node: bool = True,
+        reserved_cores: int = 6,
     ) -> None:
         detected = os.cpu_count() or 4
-        # Keep worker count responsive without oversubscribing on high-core Grace nodes
-        default_workers = max(2, min(detected, 32))
-        self.max_workers = max(1, int(max_workers if max_workers is not None else default_workers))
+        # Keep worker count strictly within spare cores so rank-0 pinned big cores stay uncontended
+        default_workers = compute_spare_cpu_workers(detected, reserved_cores=reserved_cores)
+        if max_workers is None or int(max_workers) <= 0:
+            chosen = default_workers
+        else:
+            chosen = max(1, min(int(max_workers), max(2, detected - reserved_cores) if detected >= reserved_cores + 4 else detected))
+        self.max_workers = chosen
         self.prefer_node = prefer_node
         self._pool = ThreadPoolExecutor(max_workers=self.max_workers, thread_name_prefix="grace-sidecar")
         self._lock = threading.Lock()
@@ -1178,3 +1209,330 @@ class RepoSuffixAutomaton:
         if prop is None:
             return None
         return "".join(str(t) for t in prop.continuation), prop
+
+
+# ============================================================================
+# 5. Deterministic `CopyRepoSeed` Binary Token-ID Exporter (`DSRS\x00\x00\x00\x01`)
+# ============================================================================
+
+# Exact binary magic & size ceiling consumed by `engine/server/copy.h` (`CopyRepoSeed::load_file`)
+COPY_REPO_SEED_MAGIC = b"DSRS\x00\x00\x00\x01"
+COPY_REPO_SEED_MAX_BYTES = 64 << 20
+COPY_REPO_SEED_MAX_TOKENS = (COPY_REPO_SEED_MAX_BYTES - 12) // 4
+
+_DEFAULT_SEED_EXTENSIONS: tuple[str, ...] = (
+    ".py",
+    ".cu",
+    ".cuh",
+    ".h",
+    ".hpp",
+    ".c",
+    ".cpp",
+    ".rs",
+    ".js",
+    ".ts",
+    ".tsx",
+    ".go",
+    ".java",
+    ".sh",
+    ".sql",
+    ".toml",
+    ".json",
+    ".md",
+    ".html",
+)
+
+_SEED_SKIP_DIRS = frozenset(
+    (
+        ".git",
+        ".hg",
+        ".svn",
+        "__pycache__",
+        "node_modules",
+        "target",
+        "build",
+        "dist",
+        ".venv",
+        "venv",
+        ".pytest_cache",
+        ".mypy_cache",
+    )
+)
+
+_BPE_CHUNK_RE = re.compile(r"[ \t]*[A-Za-z_][A-Za-z0-9_]*|[ \t]*\d{1,3}|[ \t]*[^\sA-Za-z0-9_]+|\r?\n|[ \t]+")
+
+
+def _gpt2_bytes_to_unicode() -> dict[int, str]:
+    """Canonical GPT-2 / DeepSeek ByteLevel bytes-to-unicode bijective mapping."""
+    bs = list(range(ord("!"), ord("~") + 1)) + list(range(ord("¡"), ord("¬") + 1)) + list(range(ord("®"), ord("ÿ") + 1))
+    cs = list(bs)
+    n = 0
+    for b in range(256):
+        if b not in bs:
+            bs.append(b)
+            cs.append(256 + n)
+            n += 1
+    return {b: chr(c) for b, c in zip(bs, cs)}
+
+
+class _StdlibBPETokenizer:
+    """Deterministic zero-dependency HuggingFace `tokenizer.json` BPE / vocab encoder."""
+
+    def __init__(self, tokenizer_json_path: Path) -> None:
+        raw = json.loads(tokenizer_json_path.read_text(encoding="utf-8"))
+        model = raw.get("model") if isinstance(raw.get("model"), dict) else raw
+        vocab_raw = model.get("vocab") if isinstance(model, dict) else {}
+        if not isinstance(vocab_raw, dict) or not vocab_raw:
+            raise ValueError(f"tokenizer file {tokenizer_json_path} missing non-empty model.vocab")
+        self.vocab: dict[str, int] = {str(k): int(v) for k, v in vocab_raw.items()}
+        self.vocab_size: int = max(self.vocab.values(), default=0) + 1
+
+        # Detect whether vocab uses ByteLevel unicode remapping (e.g. `Ġ` for space, `Ċ` for newline)
+        decoder = raw.get("decoder") if isinstance(raw, dict) else None
+        pre_tok = raw.get("pre_tokenizer") if isinstance(raw, dict) else None
+        self.byte_level: bool = (
+            (isinstance(decoder, dict) and decoder.get("type") == "ByteLevel")
+            or ("Ġ" in self.vocab and "Ċ" in self.vocab)
+            or (isinstance(pre_tok, dict) and "ByteLevel" in json.dumps(pre_tok))
+        )
+        self._b2u = _gpt2_bytes_to_unicode() if self.byte_level else {}
+
+        self.merge_ranks: dict[tuple[str, str], int] = {}
+        merges_raw = model.get("merges") if isinstance(model, dict) else None
+        if isinstance(merges_raw, list):
+            for rank, entry in enumerate(merges_raw):
+                if isinstance(entry, str):
+                    parts = entry.split(" ", 1)
+                    if len(parts) == 2:
+                        self.merge_ranks[(parts[0], parts[1])] = rank
+                elif isinstance(entry, (list, tuple)) and len(entry) == 2:
+                    self.merge_ranks[(str(entry[0]), str(entry[1]))] = rank
+
+        self._unk_id: int = int(
+            self.vocab.get("<unk>", self.vocab.get("[UNK]", self.vocab.get("<｜▁pad▁｜>", 0)))
+        )
+        self._max_vocab_key_len = min(32, max((len(k) for k in self.vocab), default=1))
+        self._chunk_cache: dict[str, list[int]] = {}
+
+    def _bpe_merge_word(self, word: str) -> list[str]:
+        if len(word) <= 1 or not self.merge_ranks:
+            return list(word)
+        symbols = list(word)
+        while len(symbols) > 1:
+            best_rank: int | None = None
+            best_pair: tuple[str, str] | None = None
+            for i in range(len(symbols) - 1):
+                pair = (symbols[i], symbols[i + 1])
+                r = self.merge_ranks.get(pair)
+                if r is not None and (best_rank is None or r < best_rank):
+                    best_rank = r
+                    best_pair = pair
+            if best_pair is None:
+                break
+            merged: list[str] = []
+            i = 0
+            n = len(symbols)
+            p0, p1 = best_pair
+            while i < n:
+                if i + 1 < n and symbols[i] == p0 and symbols[i + 1] == p1:
+                    merged.append(p0 + p1)
+                    i += 2
+                else:
+                    merged.append(symbols[i])
+                    i += 1
+            symbols = merged
+        return symbols
+
+    def _encode_chunk_greedy(self, text: str) -> list[int]:
+        ids: list[int] = []
+        i = 0
+        n = len(text)
+        max_k = self._max_vocab_key_len
+        while i < n:
+            matched: int | None = None
+            hi = min(n, i + max_k)
+            for end in range(hi, i, -1):
+                tid = self.vocab.get(text[i:end])
+                if tid is not None:
+                    matched = tid
+                    i = end
+                    break
+            if matched is not None:
+                ids.append(matched)
+            else:
+                ids.append(self._unk_id)
+                i += 1
+        return ids
+
+    def encode(self, text: str) -> list[int]:
+        if not text:
+            return []
+        out: list[int] = []
+        for chunk in _BPE_CHUNK_RE.findall(text):
+            cached = self._chunk_cache.get(chunk)
+            if cached is not None:
+                out.extend(cached)
+                continue
+            if self.byte_level:
+                mapped = "".join(self._b2u[b] for b in chunk.encode("utf-8"))
+                if mapped in self.vocab:
+                    c_ids = [self.vocab[mapped]]
+                elif self.merge_ranks:
+                    pieces = self._bpe_merge_word(mapped)
+                    c_ids = [self.vocab[p] if p in self.vocab else self._unk_id for p in pieces]
+                else:
+                    c_ids = self._encode_chunk_greedy(mapped)
+            else:
+                if chunk in self.vocab:
+                    c_ids = [self.vocab[chunk]]
+                elif self.merge_ranks:
+                    pieces = self._bpe_merge_word(chunk)
+                    c_ids = [self.vocab[p] if p in self.vocab else self._unk_id for p in pieces]
+                else:
+                    c_ids = self._encode_chunk_greedy(chunk)
+            if len(self._chunk_cache) < 65_536:
+                self._chunk_cache[chunk] = c_ids
+            out.extend(c_ids)
+        return out
+
+
+def load_copy_repo_seed(path: str | Path) -> list[int]:
+    """Read and validate a `CopyRepoSeed` binary token-ID file (`DSRS\\x00\\x00\\x00\\x01` or raw int32[])."""
+    p = Path(path)
+    raw = p.read_bytes()
+    if len(raw) < 4 or len(raw) > COPY_REPO_SEED_MAX_BYTES:
+        raise ValueError(f"CopyRepoSeed file size {len(raw)} out of valid range [4, {COPY_REPO_SEED_MAX_BYTES}]")
+    if len(raw) >= 12 and raw[:8] == COPY_REPO_SEED_MAGIC:
+        (cnt,) = struct.unpack_from("<I", raw, 8)
+        expected = 12 + cnt * 4
+        if expected > len(raw):
+            raise ValueError(f"CopyRepoSeed truncated: header claims {cnt} tokens ({expected} B) > file {len(raw)} B")
+        if cnt == 0:
+            return []
+        return list(struct.unpack_from(f"<{cnt}i", raw, 12))
+    cnt = len(raw) // 4
+    return list(struct.unpack_from(f"<{cnt}i", raw, 0))
+
+
+def export_copy_repo_seed(
+    repo_dirs: str | Path | Sequence[str | Path],
+    tokenizer_path: str | Path,
+    out_path: str | Path,
+    *,
+    extensions: tuple[str, ...] = _DEFAULT_SEED_EXTENSIONS,
+    max_files: int = 512,
+    max_bytes_per_file: int = 256_000,
+    max_tokens: int = 2_000_000,
+    separator_token_id: int | None = None,
+    prefer_hf_tokenizers: bool = True,
+) -> dict[str, Any]:
+    """Export deterministic binary token-ID seed file consumable by `DSGB10_COPY_REPO_SEED_PATH`.
+
+    Binary format (exact match to `engine/server/copy.h` `CopyRepoSeed::load_file`):
+      - 8-byte magic: `b"DSRS\\x00\\x00\\x00\\x01"`
+      - `uint32` little-endian token count `N`
+      - `N` x `int32` little-endian token IDs (total <= 64 MiB)
+    """
+    dirs = [Path(repo_dirs)] if isinstance(repo_dirs, (str, Path)) else [Path(d) for d in repo_dirs]
+    tok_p = Path(os.path.expanduser(str(tokenizer_path)))
+    if not tok_p.is_file():
+        raise FileNotFoundError(f"Tokenizer file not found: {tok_p}")
+
+    encode_fn: Callable[[str], list[int]]
+    vocab_size: int
+    backend = "stdlib_bpe"
+    if prefer_hf_tokenizers:
+        try:
+            from tokenizers import Tokenizer as _HFTokenizer  # type: ignore[import-not-found]
+
+            hf_tok = _HFTokenizer.from_file(str(tok_p))
+            encode_fn = lambda s: [int(t) for t in hf_tok.encode(s, add_special_tokens=False).ids]
+            vocab_size = int(hf_tok.get_vocab_size())
+            backend = "hf_tokenizers"
+        except Exception:
+            std_tok = _StdlibBPETokenizer(tok_p)
+            encode_fn = std_tok.encode
+            vocab_size = std_tok.vocab_size
+    else:
+        std_tok = _StdlibBPETokenizer(tok_p)
+        encode_fn = std_tok.encode
+        vocab_size = std_tok.vocab_size
+
+    ext_set = {e.lower() for e in extensions}
+    token_cap = max(1, min(int(max_tokens), COPY_REPO_SEED_MAX_TOKENS))
+
+    # Deterministic sorted file discovery across all repo_dirs (POSIX-normalized relative paths)
+    candidates: list[tuple[str, Path]] = []
+    for d_idx, root in enumerate(dirs):
+        r = Path(os.path.expanduser(str(root)))
+        if not r.is_dir():
+            continue
+        for p in r.rglob("*"):
+            if not p.is_file():
+                continue
+            rel_parts = p.relative_to(r).parts
+            if any(part.startswith(".") or part in _SEED_SKIP_DIRS for part in rel_parts[:-1]):
+                continue
+            if p.suffix.lower() not in ext_set:
+                continue
+            rel_posix = "/".join(rel_parts)
+            candidates.append((f"{d_idx:02d}:{rel_posix}", p))
+    candidates.sort(key=lambda item: item[0])
+
+    tokens: list[int] = []
+    files_indexed = 0
+    for _, fpath in candidates:
+        if files_indexed >= max_files or len(tokens) >= token_cap:
+            break
+        try:
+            if fpath.stat().st_size > max_bytes_per_file:
+                continue
+            txt = fpath.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if not txt.strip():
+            continue
+        file_toks = encode_fn(txt)
+        if not file_toks:
+            continue
+        if separator_token_id is not None and tokens and len(tokens) < token_cap:
+            tokens.append(int(separator_token_id))
+        rem = token_cap - len(tokens)
+        if rem <= 0:
+            break
+        tokens.extend(int(t) for t in file_toks[:rem])
+        files_indexed += 1
+
+    # Validate int32 bounds before packing
+    for tid in tokens:
+        if tid < 0 or tid > 0x7FFFFFFF:
+            raise ValueError(f"Token ID out of int32 non-negative range: {tid}")
+
+    out_p = Path(os.path.expanduser(str(out_path)))
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    header = COPY_REPO_SEED_MAGIC + struct.pack("<I", len(tokens))
+    payload = header + (struct.pack(f"<{len(tokens)}i", *tokens) if tokens else b"")
+    if len(payload) > COPY_REPO_SEED_MAX_BYTES:
+        raise ValueError(f"CopyRepoSeed payload {len(payload)} exceeds 64 MiB limit")
+
+    tmp_p = out_p.with_suffix(out_p.suffix + f".tmp.{os.getpid()}")
+    try:
+        tmp_p.write_bytes(payload)
+        os.replace(tmp_p, out_p)
+    finally:
+        if tmp_p.exists():
+            try:
+                tmp_p.unlink()
+            except OSError:
+                pass
+
+    return {
+        "out_path": str(out_p),
+        "magic_hex": COPY_REPO_SEED_MAGIC.hex(),
+        "files_indexed": files_indexed,
+        "token_count": len(tokens),
+        "bytes_written": len(payload),
+        "vocab_size": vocab_size,
+        "backend": backend,
+        "sha256": hashlib.sha256(payload).hexdigest(),
+    }
