@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# STATUS: BETA — NOT BENCHMARK-TESTED YET (use scripts/start-1214-w4.sh for the latest benchmarked Wave 4 release)
-# Sanitized Wave 5 (Phases A-J, BETA) Launch Script for 4x NVIDIA DGX Spark (GB10, sm_121a)
+# STATUS: BETA — NOT BENCHMARK-TESTED YET (use scripts/start-1214-w4.sh for the latest benchmarked Wave 4 Base release)
+# Sanitized Wave 4 — Phases A-J (BETA) Launch Script for 4x NVIDIA DGX Spark (GB10, sm_121a)
 # Copy fleet.conf.example -> ~/ds1214/fleet.conf and set DSGB10_LAN_IP to your rank-0 LAN address if exposing beyond localhost.
 
 export FLEET="${FLEET:-$HOME/ds1214/fleet.conf}"
@@ -34,7 +34,7 @@ if [ "${1:-start}" = "start" ] || [ "${1:-start}" = "restart" ]; then
   fi
 fi
 
-# Wave 5 Complete (Phases A-J, commit 2b800f4, 100% stock CUDA 13.0 nvcc CUBIT_OPT_ENABLE=0):
+# Wave 4 — Phases A-J (BETA, commit 2b800f4, 100% stock CUDA 13.0 nvcc CUBIT_OPT_ENABLE=0):
 #   Stock DeepSeek-V4.1-Flash-1214 checkpoint weights on disk (552B MoE + 96 GiB Engram + 1214 Vision, 1M native ctx)
 #   + Phases A-E: Formally sound k_ub_chord (f2bf_ru + underflow-safe norms), optional FWHT-16/32 NVFP4 QK (DSGB10_PF_ATTN_HAD),
 #     layer-balanced sparse indexer budgets (DSGB10_PF_IDX_TOPK_SCHED up to K=4096), surgical DSGB10_PF_FP8_LAYERS & DSGB10_PF_MOE_DET,
