@@ -2734,7 +2734,7 @@ def main():
     ap.add_argument("--gens-up", type=int, default=12)
     ap.add_argument("--gens-down", type=int, default=12)
     ap.add_argument("--gens-w4c", type=int, default=8)
-    ap.add_argument("--gpu-host", default="localhost")
+    ap.add_argument("--gpu-host", default="node3")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--log", default="/tmp/evolve_gb10_w4c_log.jsonl")
     args = ap.parse_args()

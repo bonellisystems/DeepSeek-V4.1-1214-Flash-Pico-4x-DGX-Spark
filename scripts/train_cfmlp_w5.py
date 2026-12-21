@@ -1175,6 +1175,149 @@ def run_live_collection(
     return tier_reports
 
 
+DEFAULT_W5_SPEC_ROW_MS = [21.10, 25.38, 29.26, 32.76, 35.61, 38.70, 41.70, 44.70]
+DEFAULT_W5_GCOUPLE = [0.90, 0.85, 0.80, 0.72, 0.65, 0.60, 0.55]
+
+
+def generate_synthetic_traces(n_per_regime: int = 120, *, seed: int = 20261220) -> tuple[list[TraceRecord], list[tuple[float, float]]]:
+    """Generate realistic C=1..176 synthetic CFW5 traces for `--dry-run` / `--self-test`."""
+    rng = random.Random(seed)
+    recs: list[TraceRecord] = []
+    tails: list[tuple[float, float]] = []
+    for c in (1, 4, 16, 64, 128, 176):
+        is_batch = c >= 4
+        # Slight batch-regime acceptance shift mimics real C=1 vs C=64..176 survival curves.
+        base_bias = 0.25 if c == 1 else (0.10 if c <= 16 else -0.15)
+        for _ in range(n_per_regime):
+            c_logits = [rng.uniform(0.3, 2.2) - 0.35 * j + base_bias for j in range(CF_D)]
+            margins = [rng.uniform(0.1, 3.0) for _ in range(CF_D)]
+            logps = [-rng.uniform(0.02, 1.5) for _ in range(CF_D)]
+            cf = c_logits + margins + logps
+            y = [0.0] * CF_D
+            m = [0.0] * CF_D
+            alive = True
+            for j in range(CF_D):
+                if not alive:
+                    break
+                # True survival slightly better calibrated than raw c_logits so training strictly beats raw baseline.
+                z = 1.15 * c_logits[j] + 0.30 * margins[j] + 0.45 * logps[j] - 0.15 * j - 0.10
+                p_acc = 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, z))))
+                m[j] = 1.0
+                if rng.random() < p_acc:
+                    y[j] = 1.0
+                else:
+                    alive = False
+            recs.append(TraceRecord(cf=cf, y=y, m=m, batch_c=c, is_sampled=(rng.random() < 0.35)))
+            if alive:
+                for d_idx in (5, 6):
+                    p_tail = max(0.05, min(0.95, 0.55 - 0.10 * (d_idx - 5) + 0.05 * base_bias))
+                    tails.append((math.log(p_tail / (1.0 - p_tail)), 1.0 if rng.random() < p_tail else 0.0))
+    return recs, tails
+
+
+def extract_step_row_ms_from_logs(sources: Sequence[str]) -> dict[int, list[float]]:
+    """Extract optional per-row step latencies (`ms` / `gpu_ms` / `step_ms`) from JSONL logs."""
+    obs: dict[int, list[float]] = {k: [] for k in range(8)}
+    for raw in sources:
+        path_s = raw.split(":", 1)[1] if (raw.startswith("C=") and ":" in raw) else raw
+        p = Path(os.path.expanduser(path_s))
+        if not p.is_file() or p.suffix.lower() not in (".jsonl", ".json", ".log"):
+            continue
+        try:
+            with p.open(encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        obj = json.loads(line)
+                    except Exception:
+                        continue
+                    if "req" in obj:
+                        continue
+                    r = obj.get("R")
+                    ms = obj.get("gpu_ms", obj.get("ms", obj.get("step_ms")))
+                    if isinstance(r, int) and 1 <= r <= 8 and isinstance(ms, (int, float)) and 0.5 <= float(ms) <= 500.0:
+                        obs[r - 1].append(float(ms))
+        except OSError:
+            continue
+    return obs
+
+
+def recommend_spec_tuning(
+    records: Sequence[TraceRecord],
+    *,
+    step_ms_obs: dict[int, list[float]] | None = None,
+    tail_pairs: Sequence[tuple[float, float]] | None = None,
+) -> dict[str, Any]:
+    """Recommend depth-decaying `DSGB10_GCOUPLE` and updated `--spec-row-ms` from collected traces."""
+    cond_rates: list[float] = []
+    cond_counts: list[int] = []
+    for d in range(CF_D):
+        num = 0.0
+        den = 0.0
+        for rec in records:
+            if rec.m[d] > 0.0:
+                num += rec.y[d]
+                den += rec.m[d]
+        cond_counts.append(int(den))
+        if den >= 8:
+            cond_rates.append(num / den)
+        else:
+            prev = cond_rates[-1] if cond_rates else 0.72
+            cond_rates.append(max(0.25, prev * 0.90))
+
+    # Tail depths d=5, 6 from tail_pairs when present
+    if tail_pairs:
+        tail_mean = sum(y for _, y in tail_pairs) / len(tail_pairs)
+        cond_rates.append(max(0.20, min(0.95, tail_mean)))
+        cond_rates.append(max(0.18, min(0.92, tail_mean * 0.90)))
+        cond_counts.extend([len(tail_pairs), len(tail_pairs)])
+    else:
+        cond_rates.append(max(0.20, cond_rates[-1] * 0.88))
+        cond_rates.append(max(0.18, cond_rates[-1] * 0.88))
+        cond_counts.extend([0, 0])
+
+    # Depth-decaying DSGB10_GCOUPLE in [0.35, 1.00], monotonically non-increasing across depths 0..6.
+    # Higher conditional acceptance at depth d permits softer coupling (closer to 1.0); decaying acceptance
+    # sharpens deeper drafts to curb speculative drift while preserving depth-0 Gumbel coupling.
+    gcouple: list[float] = []
+    for d in range(7):
+        raw_td = 0.40 + 0.58 * cond_rates[d] - 0.035 * d
+        td = max(0.35, min(1.00, raw_td))
+        if gcouple:
+            td = min(td, gcouple[-1])
+        gcouple.append(round(td, 3))
+    gcouple_source = "trace_calibrated" if sum(cond_counts[:CF_D]) >= 40 else "default_w5_prior"
+    if gcouple_source == "default_w5_prior":
+        gcouple = list(DEFAULT_W5_GCOUPLE)
+
+    # --spec-row-ms (8 floats for 0..7 verified drafts / 1..8 rows), enforcing monotonicity
+    spec_row_ms = list(DEFAULT_W5_SPEC_ROW_MS)
+    ms_source = "default_w5_4x_spark_serve_h"
+    if step_ms_obs and any(len(v) >= 3 for v in step_ms_obs.values()):
+        ms_source = "log_observed_plus_interp"
+        for k in range(8):
+            vals = step_ms_obs.get(k, [])
+            if len(vals) >= 3:
+                s = sorted(vals)
+                spec_row_ms[k] = round(s[len(s) // 2], 2)
+        for k in range(1, 8):
+            if spec_row_ms[k] < spec_row_ms[k - 1] + 0.5:
+                spec_row_ms[k] = round(spec_row_ms[k - 1] + 2.8, 2)
+
+    return {
+        "empirical_cond_accept": [round(r, 4) for r in cond_rates],
+        "empirical_cond_counts": cond_counts,
+        "gcouple_source": gcouple_source,
+        "recommended_gcouple": ",".join(f"{v:.2f}" for v in gcouple),
+        "recommended_gcouple_list": gcouple,
+        "spec_row_ms_source": ms_source,
+        "recommended_spec_row_ms": spec_row_ms,
+        "recommended_spec_row_ms_flag": "--spec-row-ms " + ",".join(f"{v:.2f}" for v in spec_row_ms),
+    }
+
+
 # ============================================================================
 # 6. CLI
 # ============================================================================
@@ -1221,7 +1364,41 @@ def main(argv: list[str] | None = None) -> int:
     p_ver = sub.add_parser("verify", help="Verify a CF-MLP .bin file against exact dspark.cu / spec.cu invariants")
     p_ver.add_argument("bin_path", help="Path to 5,536-byte CF-MLP .bin file")
 
-    args = ap.parse_args(argv)
+    # 4. collect-and-train (single-command pipeline; also triggered via top-level `--collect-and-train`)
+    p_cat = sub.add_parser(
+        "collect-and-train",
+        help="Single-command C=1..176 trace collect + CF-MLP train + verify + GCOUPLE / spec-row-ms tuning",
+    )
+    p_cat.add_argument("--url", default=DEFAULT_URL, help="Upstream OpenAI base URL (default: http://127.0.0.1:8888/v1)")
+    p_cat.add_argument("--model", default=DEFAULT_MODEL)
+    p_cat.add_argument("--api-key", default="")
+    p_cat.add_argument("--api-key-file", default="")
+    p_cat.add_argument("--concurrencies", default="1,4,16,64,128,176", help="Comma-separated batch levels in [1..176]")
+    p_cat.add_argument("--max-tokens", type=int, default=384)
+    p_cat.add_argument("--offline-only", action="store_true", help="Skip live HTTP workload; only ingest logs/datasets")
+    p_cat.add_argument("--step-log", default="", help="Path to DSGB10_STEP_LOG JSONL file to ingest")
+    p_cat.add_argument("--batch-step-log", action="append", default=[], help="Repeatable C=<n>:/path/to/step_log.jsonl")
+    p_cat.add_argument("--ingest-feat-dump", default="", help="Optional DSGB10_FEAT_DUMP file or dir (0x44465432)")
+    p_cat.add_argument("--dataset", nargs="*", default=[], help="Existing CFW5 .bin or JSONL trace files (supports C=64:path)")
+    p_cat.add_argument("--trace-out", default=str(Path.home() / "ds1214" / "cfw5_traces.bin"), help="Output CFW5 trace dataset")
+    p_cat.add_argument("--baseline", default="", help="Baseline cfmlp_1214_w1g.bin to strictly beat on Val BCE")
+    p_cat.add_argument("--out", default=str(Path.home() / "ds1214" / "cfmlp_1214_w5.bin"), help="Output 5,536-byte CF-MLP binary")
+    p_cat.add_argument("--epochs", type=int, default=50)
+    p_cat.add_argument("--lr", type=float, default=3e-3)
+    p_cat.add_argument("--weight-decay", type=float, default=2e-2)
+    p_cat.add_argument("--batch-size", type=int, default=128)
+    p_cat.add_argument("--batch-weight-power", type=float, default=0.5)
+    p_cat.add_argument("--min-improvement", type=float, default=1e-4)
+    p_cat.add_argument("--backend", choices=("auto", "numpy", "stdlib"), default="auto")
+    p_cat.add_argument("--seed", type=int, default=20261220)
+    p_cat.add_argument("--force", action="store_true", help="Export even if Val BCE does not beat baseline")
+    p_cat.add_argument("--dry-run", action="store_true", help="Run full pipeline on synthetic C=1..176 traces (no :8888 HTTP)")
+    p_cat.add_argument("--report-json", default="", help="Optional JSON report path")
+
+    eff_argv = list(sys.argv[1:] if argv is None else argv)
+    if eff_argv and "--collect-and-train" in eff_argv:
+        eff_argv = ["collect-and-train"] + [x for x in eff_argv if x != "--collect-and-train"]
+    args = ap.parse_args(eff_argv)
 
     if args.cmd == "verify":
         p = Path(os.path.expanduser(args.bin_path))
@@ -1270,6 +1447,82 @@ def main(argv: list[str] | None = None) -> int:
         meta_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(summary, indent=2))
         return 0
+
+    if args.cmd == "collect-and-train":
+        summary: dict[str, Any] = {"mode": "dry_run" if args.dry_run else ("offline" if args.offline_only else "live_and_train")}
+        tier_reports: list[dict[str, Any]] = []
+        if not args.dry_run and not args.offline_only:
+            concs = [int(x.strip()) for x in args.concurrencies.split(",") if x.strip()]
+            api_key = load_api_key(args.api_key, args.api_key_file)
+            print(f"=== Wave 5 CF-MLP Collect-and-Train ({concs}) -> {args.url} ===", flush=True)
+            tier_reports = run_live_collection(
+                url=args.url,
+                api_key=api_key,
+                model=args.model,
+                concurrencies=concs,
+                max_tokens=args.max_tokens,
+            )
+            summary["live_tiers"] = tier_reports
+
+        if args.ingest_feat_dump and not args.dry_run:
+            fd_info = ingest_feat_dump_dir(args.ingest_feat_dump)
+            summary["feat_dump"] = {
+                "source": fd_info["source"],
+                "chunks_validated": fd_info["chunks_validated"],
+                "total_tokens": fd_info["total_tokens"],
+            }
+
+        sources: list[str] = list(args.dataset)
+        if args.step_log:
+            sources.append(args.step_log)
+        sources.extend(args.batch_step_log)
+
+        if sources:
+            records, tails = load_any_dataset_sources(sources)
+            step_ms_obs = extract_step_row_ms_from_logs(sources)
+        elif args.dry_run:
+            records, tails = generate_synthetic_traces(n_per_regime=96, seed=args.seed)
+            step_ms_obs = {}
+        else:
+            records, tails = [], []
+            step_ms_obs = {}
+
+        if not records:
+            summary["error"] = "no trace records collected; pass --step-log, --batch-step-log, --dataset, or --dry-run"
+            print(json.dumps(summary, indent=2))
+            return 1
+
+        if args.trace_out and not args.dry_run:
+            summary["dataset"] = save_cfw5_dataset(args.trace_out, records)
+        else:
+            summary["dataset"] = {"path": args.trace_out if not args.dry_run else "<dry-run>", "records": len(records)}
+
+        res = train_and_gate_cfmlp(
+            records,
+            baseline_path=(args.baseline or None) if not args.dry_run else (args.baseline or None),
+            out_path=args.out,
+            epochs=args.epochs,
+            lr0=args.lr,
+            weight_decay=args.weight_decay,
+            batch_size=args.batch_size,
+            batch_weight_power=args.batch_weight_power,
+            min_improvement=args.min_improvement,
+            backend=args.backend,
+            seed=args.seed,
+            force=args.force,
+            tail_pairs=tails,
+        )
+        summary["train"] = res
+        if res.get("accepted"):
+            out_p = Path(os.path.expanduser(args.out))
+            summary["verify"] = validate_cfmlp_bytes(out_p.read_bytes()) if out_p.is_file() else {"ok": False}
+        summary["tuning"] = recommend_spec_tuning(records, step_ms_obs=step_ms_obs, tail_pairs=tails)
+        if args.report_json:
+            rp = Path(os.path.expanduser(args.report_json))
+            rp.parent.mkdir(parents=True, exist_ok=True)
+            rp.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(summary, indent=2))
+        return 0 if res.get("accepted") else 2
 
     # cmd == "train"
     records, tails = load_any_dataset_sources(args.dataset)
