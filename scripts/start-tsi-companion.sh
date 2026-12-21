@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# STATUS: BETA — NOT BENCHMARK-TESTED YET (use scripts/start-1214-w4.sh for the latest benchmarked Wave 4 Base release)
-# Wave 4 (Phases A-J, BETA) Live :8889/v1 SearchEvo / Parallel K=3 Verified Code / Grace CPU Sidecar Companion Launcher
+# Wave 5 (5b4b673 / f02a091) Live :8889/v1 SearchEvo / Parallel K=3 Verified Code / Grace CPU Sidecar Companion Launcher
 # Exposes all opt-in virtual models (-searchevo, -code-fast, -r5, -best3, -best4, -deepconf,
 # -adaptive pass-through, -auto, -tsi) + /health in front of dsfront (http://127.0.0.1:8888/v1)
 # without ever touching default model hot-path traffic or rank-0 pinned RDMA/Engram big cores.
