@@ -150,9 +150,9 @@ Built across **`79a64c4..5b4b673`** (22 phases `A–V` + Bug #17/#17b fixes, `10
 
 ---
 
-## Head-to-Head on Same 4× DGX Spark Cluster: `Qwen4-35B-A3B` (DP=4) vs `DeepSeek-V4.1-Flash-1214` (Wave 5 Ring)
+## Wave 4 (`79a64c4`) vs Wave 5 (`5b4b673 / f02a091`) Comparison — 4× DGX Spark
 
-![Qwen4-35B-A3B vs DeepSeek-V4.1-Flash-1214 on 4× NVIDIA DGX Spark 4K Retina Card](assets/qwen4-vs-ds1214-4x-spark-4k-retina.png)
+![DeepSeek-V4.1-Flash-1214 Wave 4 vs Wave 5 on 4× NVIDIA DGX Spark 4K Retina Card](assets/ds1214-w4-vs-w5-4x-spark-4k-retina.png)
 
 ---
 
@@ -231,7 +231,8 @@ Distribute `rank{1..3}.dsw`, `engram-l{1,14}-r{1..3}of4.bin`, `engram_hashmap.bi
 
 - **Wave 5 Bonelli 4K Retina Cards (`3840 × 2160`):**
   - Wave 5 Champion: [`assets/ds1214-4x-spark-w5-retina-card.png`](assets/ds1214-4x-spark-w5-retina-card.png) · [`assets/ds1214-4x-spark-w5-4k-retina.html`](assets/ds1214-4x-spark-w5-4k-retina.html) · [`scripts/render_w5_4k_retina.py`](scripts/render_w5_4k_retina.py)
-  - Qwen4-35B vs DS-V4.1-1214 Wave 5 Comparison: [`assets/qwen4-vs-ds1214-4x-spark-4k-retina.png`](assets/qwen4-vs-ds1214-4x-spark-4k-retina.png) · [`scripts/render_qwen4_vs_ds1214_4k_retina.py`](scripts/render_qwen4_vs_ds1214_4k_retina.py)
+  - Wave 4 vs Wave 5 Comparison: [`assets/ds1214-w4-vs-w5-4x-spark-4k-retina.png`](assets/ds1214-w4-vs-w5-4x-spark-4k-retina.png) · [`assets/ds1214-w4-vs-w5-4x-spark-4k-retina.html`](assets/ds1214-w4-vs-w5-4x-spark-4k-retina.html) · [`scripts/render_w4_vs_w5_4k_retina.py`](scripts/render_w4_vs_w5_4k_retina.py)
+  - Archive Comparison (Qwen4-35B vs DS-V4.1-1214): [`assets/qwen4-vs-ds1214-4x-spark-4k-retina.png`](assets/qwen4-vs-ds1214-4x-spark-4k-retina.png) · [`scripts/render_qwen4_vs_ds1214_4k_retina.py`](scripts/render_qwen4_vs_ds1214_4k_retina.py)
   - Prior Wave Cards: [`assets/ds1214-4x-spark-w4-retina-card.png`](assets/ds1214-4x-spark-w4-retina-card.png) · [`assets/ds1214-4x-spark-w3-retina-card.png`](assets/ds1214-4x-spark-w3-retina-card.png) · [`assets/ds1214-4x-spark-w2-retina-card.png`](assets/ds1214-4x-spark-w2-retina-card.png) · [`assets/ds1214-4x-spark-w1g-retina-card.png`](assets/ds1214-4x-spark-w1g-retina-card.png)
 - **Wave 5 Launch, Audit & Helper Scripts:** [`scripts/start-1214-w5.sh`](scripts/start-1214-w5.sh) · [`scripts/start-tsi-companion.sh`](scripts/start-tsi-companion.sh) · [`scripts/check_sass_and_spills_w2.py`](scripts/check_sass_and_spills_w2.py) · [`scripts/train_cfmlp_w5.py`](scripts/train_cfmlp_w5.py) · [`scripts/wave5_kl_sensitivity_audit.py`](scripts/wave5_kl_sensitivity_audit.py) · [`scripts/evolve_kernels_gb10.py`](scripts/evolve_kernels_gb10.py) · [`scripts/prefill_sweep.py`](scripts/prefill_sweep.py) · [`scripts/torture_swarm_10k_w2.py`](scripts/torture_swarm_10k_w2.py) · [`scripts/stop-1214.sh`](scripts/stop-1214.sh) · [`scripts/vision-enc-1214.sh`](scripts/vision-enc-1214.sh) · [`fleet.conf.example`](fleet.conf.example)
 - **Raw Wave 5 JSON Receipts (`21` files):** [`results/wave5_ratchet/`](results/wave5_ratchet/) (`iq_tier2_base_w5.json` [100% fresh 1,638-item Full Tier-2], `iq_fast_w5.json`, `conc_off_w5_champ.json`, `conc_low_t1_w5_champ.json`, `conc_low_t0_w5_champ.json`, `decode_workloads_final.json`, `prefill_aligned_final.json`, `prefill_4k_128k_warmgpu.json`, `decode_1m_over1m_final.json`, `ruler_and_json36_final.json`, `kl_final.json`, `tool_audit_final.json`, `sass_audit_final.json`, `torture_10k_w5_final.json`, `cluster_telemetry_final.json`, `ablation_summary.json` [22 controlled probes], plus same-commit Pure-FP8 Exact-MoE receipts: `kl_pure_fp8_w5.json`, `decode_workloads_pure_fp8_w5.json`, `prefill_pure_fp8_w5.json`, `conc_off_pure_fp8_w5.json`, `conc_low_t1_pure_fp8_w5.json`)
