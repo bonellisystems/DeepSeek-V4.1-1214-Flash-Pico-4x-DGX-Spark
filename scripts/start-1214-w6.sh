@@ -2,8 +2,9 @@
 set -euo pipefail
 
 # Sanitized Wave 6 Unified Launch Script for 4x NVIDIA DGX Spark (GB10, sm_121a)
+# Wave 6 Phase M: W73 16U4_ALIGN16B native MoE layout (Apache-2.0 credit: Aldrise/aldrise-dsv41-spark)
 # Modes:
-#   --native (default): 100% strict-native exact-MoE / exact-KV (as_shipped: 0 FP4 target activations, OEA=off, CERT=0, FP32 RS)
+#   --native (default): 100% strict-native exact-MoE / exact-KV (as_shipped: 0 FP4 target activations, OEA=off, CERT=0, W73)
 #   --turbo  (opt-in):  approximate speed mode (runtime MXFP4 + BF16RS + PF_IDX_PRUNE=2 + OEA=2,24,9)
 # Usage:
 #   start-1214-w6.sh [--native|--turbo] [start|stop|restart|status]
@@ -89,9 +90,13 @@ COMMON_ARGS="\
 --setenv DSGB10_EXACT_SOLO=136 --setenv DSGB10_NORM_EXACT=1 --setenv DSGB10_WIDE_EXACT=95 --setenv DSGB10_WIDE_EXACT_MT=2 --setenv DSGB10_END_EARLY=1"
 
 if [ "$MODE" = "native" ]; then
-  echo "[MODE=NATIVE (as_shipped): 0 FP4 target activations, OEA=off, CERT=0, FP32 RS]"
+  echo "[MODE=NATIVE (as_shipped + W73 16U4_ALIGN16B): 0 FP4 target activations, OEA=off, CERT=0]"
   # Optional faster FP32 atomic-strip path: PICO_EXTRA="--setenv DSGB10_PF_MOE_DET=0" (14.17K 128K / 12.81K 1M, non-deterministic float order)
   MODE_ARGS="\
+--prefill-rows 16384 --snap-every 1024 --ring-cap 20971520 \
+--setenv DSGB10_MOE_W73=1 --setenv DSGB10_PF_FP8_AG_OVERLAP=2 \
+--setenv DSGB10_W73_W2_TMP_BF16=1 --setenv DSGB10_W73_W2_COLD_W=1 \
+--setenv DSGB10_RING_DIRECT_MAX=524288 --setenv DSGB10_PF_AG_CHUNK=4194304 \
 --setenv DSGB10_DEC_FP4=0 --setenv DSGB10_DEC_FP4_SKIP=0 --setenv DSGB10_DEC_GATE=0 --setenv DSGB10_WIDE_FP4=0 \
 --setenv DSGB10_FP4_MSE=0 --setenv DSGB10_DEC_HADAMARD=0 \
 --setenv DSGB10_CERT=0 --setenv DSGB10_WIDE_CERT=0 \
@@ -103,6 +108,7 @@ else
   echo "[MODE=TURBO (opt-in approximate): runtime MXFP4 + BF16RS + PF_IDX_PRUNE=2 + OEA=2,24,9]"
   MODE_ARGS="\
 --prefill-rows 16384 --snap-every 1024 \
+--setenv DSGB10_MOE_W73=0 \
 --setenv DSGB10_DEC_FP4=15 --setenv DSGB10_DEC_FP4_SKIP=2 --setenv DSGB10_DEC_GATE=1 --setenv DSGB10_WIDE_FP4=0 \
 --setenv DSGB10_FP4_MSE=2 --setenv DSGB10_DEC_HADAMARD=1 \
 --setenv DSGB10_AWQ_SCALES=$HOME/ds1214/awq_scales_1214.bin --setenv DSGB10_AWQ_ALPHA=0.0 \
