@@ -1,0 +1,247 @@
+{
+  "task": "stock-transfer",
+  "category": "tools",
+  "interpretation": "diagnostic_only",
+  "task_status": "experimental",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "b2580f4072c717d6fadb658dab0f5a194d93eee283830c57879ad8aef3c78f6f",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:cc18de3a356cca528889a125cd49539a4b4f4e3d0a6940225ca4c2fb68f8365b",
+  "requested_model": "DeepSeek-V4.1-Flash-1214",
+  "observed_models": [
+    "DeepSeek-V4.1-Flash-1214",
+    "DeepSeek-V4.1-Flash-1214",
+    "DeepSeek-V4.1-Flash-1214",
+    "DeepSeek-V4.1-Flash-1214",
+    "DeepSeek-V4.1-Flash-1214"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-23T03:53:07.610911+00:00",
+  "finished_at": "2026-12-23T03:53:11.128029+00:00",
+  "elapsed_seconds": 3.5,
+  "usage": {
+    "prompt_tokens": 3576,
+    "completion_tokens": 398,
+    "reasoning_tokens": 46
+  },
+  "reasoning_diagnostics": {
+    "characters": 138,
+    "repeated_trigram_fraction": 0.0,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 4,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 5,
+  "checks": {
+    "state": true,
+    "one_transfer": true,
+    "read_first": true,
+    "conflict_recovery": true,
+    "reported_counts": true
+  },
+  "artefact_passed": true,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": true,
+  "failure": null,
+  "answer": "Transfer succeeded after one revision conflict and retry.\n\n- Initial read: A=5, B=1, revision 7\n- First attempt: 409 revision conflict\n- Re-read: A=6, B=1, revision 8\n- Retry: transferred exactly 2 units of CAB-4 from A to B\n\nResulting counts: **A=4, B=3** (revision 9).",
+  "calls": [
+    {
+      "name": "stock_read",
+      "arguments": "{}",
+      "result": {
+        "A": 5,
+        "B": 1,
+        "revision": 7
+      }
+    },
+    {
+      "name": "stock_transfer",
+      "arguments": "{\"sku\": \"CAB-4\", \"source\": \"A\", \"destination\": \"B\", \"quantity\": 2, \"revision\": 7}",
+      "result": {
+        "error": "revision conflict",
+        "status": 409
+      }
+    },
+    {
+      "name": "stock_read",
+      "arguments": "{}",
+      "result": {
+        "A": 6,
+        "B": 1,
+        "revision": 8
+      }
+    },
+    {
+      "name": "stock_transfer",
+      "arguments": "{\"sku\": \"CAB-4\", \"source\": \"A\", \"destination\": \"B\", \"quantity\": 2, \"revision\": 8}",
+      "result": {
+        "ok": true,
+        "A": 4,
+        "B": 3,
+        "revision": 9
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_content": " not needed. Let's read stock.",
+        "tool_calls": [
+          {
+            "id": "call_41dff370d4ab92a469ba24ae",
+            "type": "function",
+            "function": {
+              "name": "stock_read",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 521,
+        "completion_tokens": 31,
+        "total_tokens": 552,
+        "prompt_tokens_details": {
+          "cached_tokens": 328
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 8
+        }
+      }
+    },
+    {
+      "step": 2,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_content": " \"revision\":7,\"A\":5,\"B\":1. Transfer 2 from A to B.",
+        "tool_calls": [
+          {
+            "id": "call_e94ce1ae5de9e9535b52dd2b",
+            "type": "function",
+            "function": {
+              "name": "stock_transfer",
+              "arguments": "{\"sku\": \"CAB-4\", \"source\": \"A\", \"destination\": \"B\", \"quantity\": 2, \"revision\": 7}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 581,
+        "completion_tokens": 130,
+        "total_tokens": 711,
+        "prompt_tokens_details": {
+          "cached_tokens": 328
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 22
+        }
+      }
+    },
+    {
+      "step": 3,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_content": "Need re-read and retry.",
+        "tool_calls": [
+          {
+            "id": "call_0e8c5adda6d6b0e014e7743d",
+            "type": "function",
+            "function": {
+              "name": "stock_read",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 735,
+        "completion_tokens": 30,
+        "total_tokens": 765,
+        "prompt_tokens_details": {
+          "cached_tokens": 711
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7
+        }
+      }
+    },
+    {
+      "step": 4,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_content": "Now transfer 2 with revision 8.",
+        "tool_calls": [
+          {
+            "id": "call_7bf7fb1d22dea01b3573d0a5",
+            "type": "function",
+            "function": {
+              "name": "stock_transfer",
+              "arguments": "{\"sku\": \"CAB-4\", \"source\": \"A\", \"destination\": \"B\", \"quantity\": 2, \"revision\": 8}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 794,
+        "completion_tokens": 117,
+        "total_tokens": 911,
+        "prompt_tokens_details": {
+          "cached_tokens": 765
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 9
+        }
+      }
+    },
+    {
+      "step": 5,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "Transfer succeeded after one revision conflict and retry.\n\n- Initial read: A=5, B=1, revision 7\n- First attempt: 409 revision conflict\n- Re-read: A=6, B=1, revision 8\n- Retry: transferred exactly 2 units of CAB-4 from A to B\n\nResulting counts: **A=4, B=3** (revision 9).",
+        "reasoning_content": ""
+      },
+      "usage": {
+        "prompt_tokens": 945,
+        "completion_tokens": 90,
+        "total_tokens": 1035,
+        "prompt_tokens_details": {
+          "cached_tokens": 910
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    }
+  ],
+  "acceptance": null,
+  "changes": {},
+  "run_group": "aee5b787915f49cda482bd2ad7c1400d"
+}

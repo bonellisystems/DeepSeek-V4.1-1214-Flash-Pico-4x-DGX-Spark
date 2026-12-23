@@ -1,0 +1,711 @@
+diff --git a/ds41f-4xgx10-switchless/engine/kernels/prefill.cu b/ds41f-4xgx10-switchless/engine/kernels/prefill.cu
+index 37b71e8..002c19b 100644
+--- a/ds41f-4xgx10-switchless/engine/kernels/prefill.cu
++++ b/ds41f-4xgx10-switchless/engine/kernels/prefill.cu
+@@ -3626,6 +3626,163 @@ k_moe_down_reg_fp4_bf16(MoePArgs a, __nv_bfloat16* __restrict__ y_strip, int str
+   }
+ }
+ 
++// Wave 6 Phase D.3b: Register-stationary w2 + coalesced FP32 L2 atomic down kernel (0-ULP FP32 exact).
++// 256 threads = 8 warps, 2 CTAs/SM, 46,720 B SMEM (<= 48 KB). Reads w2 1.0x with L2::evict_first and
++// stages 16x128 FP32 outputs into SMEM sO[16][132] for fully coalesced red.global.add.v2.f32 epilogue.
++constexpr int kDownRegFp8Ldo = 132;
++constexpr int kDownRegFp8Smem =
++    2 * 32 * kInterP + 2 * 32 * kKB2P + 2 * 32 * 4 + 16 * kDownRegFp8Ldo * 4;  // 46,720 B
++
++template <bool CS>
++__global__ void __launch_bounds__(256, 2)
++k_moe_down_reg_fp8(MoePArgs a, float* __restrict__ y_strip, int strip_cols) {
++  extern __shared__ __align__(16) uint8_t sm[];
++  const int tid = threadIdx.x, warp = tid >> 5, lane = tid & 31, g = lane >> 2, t = lane & 3;
++  pdl_launch_dependents();
++  pdl_wait();
++  const int t_idx = (int)blockIdx.y;
++  if (t_idx >= *a.ntiles) return;
++  const int4 tk = a.tiles[t_idx];
++  const int e = tk.x, base = tk.y, c = tk.z;
++  const int b = (int)blockIdx.x;
++  const int cb = a.cb0 + b;
++  const uint64_t pol_ef = l2_policy(1);
++
++  constexpr int kC16 = kInterP / 16;  // 36
++  constexpr int offA1 = 32 * kInterP;
++  constexpr int offS0 = 2 * 32 * kInterP;
++  constexpr int offS1 = offS0 + 32 * kKB2P;
++  constexpr int offT0 = offS1 + 32 * kKB2P;
++  constexpr int offT1 = offT0 + 32 * 4;
++  constexpr int offO  = offT1 + 32 * 4;
++  float* sO = reinterpret_cast<float*>(sm + offO);
++
++  auto stage_rows = [&](int buf, int rstart) {
++    const int nr = min(32, c - rstart);
++    const uint32_t dstA = smem_addr(sm + (buf ? offA1 : 0));
++    uint8_t* dstS = sm + (buf ? offS1 : offS0);
++    int* dstT = reinterpret_cast<int*>(sm + (buf ? offT1 : offT0));
++    for (int i = tid; i < 32 * kC16; i += 256) {
++      const int r = i / kC16, c16 = i % kC16;
++      const int blk = c16 >> 1, sub = c16 & 1;
++      cp_async16<false>(dstA + r * kInterP + 32 * (blk ^ ((r >> 1) & 1)) + 16 * sub,
++                        a.hq + (size_t)(base + rstart + (r < nr ? r : 0)) * kInterP + 16 * c16, r < nr, 0ULL);
++    }
++    for (int i = tid; i < 32 * kKB2P; i += 256) {
++      const int r = i / kKB2P;
++      dstS[i] = r < nr ? a.hs[(size_t)(base + rstart + r) * kKB2P + i % kKB2P] : 127;
++    }
++    if (tid < nr) dstT[tid] = a.perm_tok[base + rstart + tid];
++    cp_async_commit();
++  };
++  stage_rows(0, 0);
++
++  const uint8_t* w0 = a.w.w2 + (size_t)e * kW2P + ((size_t)(cb * 8 + warp) * kP2P * 32 + lane) * 16;
++  const uint8_t* sc0 = a.w.s2 + (size_t)e * kS2P + ((size_t)(cb * 8 + warp) * kP2P * 8 + g) * 4;
++  const uint32_t* c0 = CS ? (a.w.c2.code + ((size_t)e * kT2P + cb * 8 + warp) * kB2P) : nullptr;
++  const uint32_t fl = CS ? ldg32<true>(c0 + kP2P, pol_ef) : 0u;
++
++  uint4 wreg[kP2P];
++  uint32_t sw[kP2P];
++#pragma unroll
++  for (int p = 0; p < kP2P; ++p) {
++    wreg[p] = ldg128<true>(w0 + (size_t)p * 512, pol_ef);
++    if constexpr (CS) {
++      if ((fl >> p) & 1u)
++        sw[p] = ldg32<true>(sc0 + (size_t)p * 32, pol_ef);
++      else
++        sw[p] = ((ldg32<true>(c0 + p, pol_ef) >> g) & 0x01010101u) + a.w.c2.base4;
++    } else {
++      sw[p] = ldg32<true>(sc0 + (size_t)p * 32, pol_ef);
++    }
++  }
++
++  const int c_base = b * 128;
++  int buf = 0;
++  for (int rstart = 0; rstart < c; rstart += 32) {
++    const int nr = min(32, c - rstart);
++    const bool has_next = (rstart + 32 < c);
++    if (has_next) stage_rows(buf ^ 1, rstart + 32);
++    if (has_next) cp_async_wait<1>();
++    else cp_async_wait<0>();
++    __syncthreads();
++
++    const uint8_t* curA = sm + (buf ? offA1 : 0);
++    const uint8_t* curS = sm + (buf ? offS1 : offS0);
++    const int* curTok = reinterpret_cast<const int*>(sm + (buf ? offT1 : offT0));
++    const int mt = (nr + 15) >> 4;
++
++    float acc[2][2][4];
++#pragma unroll
++    for (int mi = 0; mi < 2; ++mi)
++#pragma unroll
++      for (int j = 0; j < 2; ++j) acc[mi][j][0] = acc[mi][j][1] = acc[mi][j][2] = acc[mi][j][3] = 0.f;
++
++#pragma unroll
++    for (int p = 0; p < kP2P; ++p) {
++#pragma unroll
++      for (int blk = 0; blk < 2; ++blk) {
++        const int unit = 2 * p + blk;
++        uint32_t af[2][4], sfa[2];
++#pragma unroll
++        for (int mi = 0; mi < 2; ++mi) {
++          if (mi >= mt) break;
++          const int r0 = mi * 16 + g, r1 = r0 + 8;
++          const int off = 32 * (unit ^ ((r0 >> 1) & 1)) + 8 * t;
++          const uint2 lo = *reinterpret_cast<const uint2*>(curA + r0 * kInterP + off);
++          const uint2 hi = *reinterpret_cast<const uint2*>(curA + r1 * kInterP + off);
++          af[mi][0] = lo.x, af[mi][1] = hi.x, af[mi][2] = lo.y, af[mi][3] = hi.y;
++          sfa[mi] = curS[(r0 + 8 * (lane & 1)) * kKB2P + unit];
++        }
++#pragma unroll
++        for (int j = 0; j < 2; ++j) {
++          const uint32_t word = (&wreg[p].x)[2 * j + blk];
++          const uint32_t b0 = e2m1x4_expand(word & 0xFFFFu), b1 = e2m1x4_expand(word >> 16);
++#pragma unroll
++          for (int mi = 0; mi < 2; ++mi)
++            if (mi < mt) {
++              if (j == 0) {
++                if (blk == 0)
++                  mma_e4m3_e2m1_b<0>(acc[mi][j], af[mi][0], af[mi][1], af[mi][2], af[mi][3], b0, b1, sfa[mi], sw[p]);
++                else
++                  mma_e4m3_e2m1_b<1>(acc[mi][j], af[mi][0], af[mi][1], af[mi][2], af[mi][3], b0, b1, sfa[mi], sw[p]);
++              } else {
++                if (blk == 0)
++                  mma_e4m3_e2m1_b<2>(acc[mi][j], af[mi][0], af[mi][1], af[mi][2], af[mi][3], b0, b1, sfa[mi], sw[p]);
++                else
++                  mma_e4m3_e2m1_b<3>(acc[mi][j], af[mi][0], af[mi][1], af[mi][2], af[mi][3], b0, b1, sfa[mi], sw[p]);
++              }
++            }
++        }
++      }
++    }
++
++#pragma unroll
++    for (int mi = 0; mi < 2; ++mi) {
++      if (16 * mi >= nr) break;
++      if (mi > 0) __syncthreads();
++#pragma unroll
++      for (int j = 0; j < 2; ++j) {
++        const int col = 16 * warp + 8 * j + 2 * t;
++        *reinterpret_cast<float2*>(&sO[g * kDownRegFp8Ldo + col]) = make_float2(acc[mi][j][0], acc[mi][j][1]);
++        *reinterpret_cast<float2*>(&sO[(g + 8) * kDownRegFp8Ldo + col]) = make_float2(acc[mi][j][2], acc[mi][j][3]);
++      }
++      __syncthreads();
++      const int n = min(16, nr - 16 * mi);
++      for (int r = warp; r < n; r += 8) {
++        float* dst = y_strip + (size_t)curTok[16 * mi + r] * strip_cols + c_base;
++        const float2* src = reinterpret_cast<const float2*>(&sO[r * kDownRegFp8Ldo]);
++        const float2 v0 = src[lane];
++        const float2 v1 = src[32 + lane];
++        red_add_f32x2(dst + 2 * lane, v0.x, v0.y);
++        red_add_f32x2(dst + 64 + 2 * lane, v1.x, v1.y);
++      }
++    }
++    if (has_next) __syncthreads();
++    buf ^= 1;
++  }
++}
++
+ struct StripRsArgs {
+   const void* y_strip;
+   const __nv_bfloat16 *shout, *sh_sub;
+@@ -3907,6 +4064,13 @@ void gemm_fp8_any(const uint8_t* xq, const uint8_t* xs, int M, const Fp8Seg* seg
+   a.tile0[0] = 0;
+   for (int i = 0; i < nseg; ++i) a.tile0[i + 1] = a.tile0[i] + segs[i].N / bn;
+   const int nt = a.tile0[nseg];
++  static const int bm32_maxm = getenv("DSGB10_PF_FP8_BM32_MAXM") ? atoi(getenv("DSGB10_PF_FP8_BM32_MAXM")) : 0;
++  if (M <= bm32_maxm && v == 0 && bn == 128 && nt < 96) {
++    a.tile0[0] = 0;
++    for (int i = 0; i < nseg; ++i) a.tile0[i + 1] = a.tile0[i] + segs[i].N / 64;
++    launch_gemm_fp8<32, 64, 32, 32, 4, kEpiBf16>(a, a.tile0[nseg], st);
++    return;
++  }
+   if (M <= 128 && v == 0 && bn == 128 && nt < 96) {
+     a.tile0[0] = 0;
+     for (int i = 0; i < nseg; ++i) a.tile0[i + 1] = a.tile0[i] + segs[i].N / 64;
+@@ -3949,7 +4113,8 @@ int pf_tma_mode() {
+   static const int env_mode = [] {
+     const char* e = std::getenv("DSGB10_PF_TMA");
+     if (!e || !*e) return -1;
+-    return std::atoi(e) != 0 ? 1 : 0;
++    const int v = std::atoi(e);
++    return v < 0 ? -1 : (v != 0 ? 1 : 0);
+   }();
+   return env_mode;
+ }
+@@ -3961,7 +4126,8 @@ int pf_moe_tma_mode() {
+   static const int env_mode = [] {
+     const char* e = std::getenv("DSGB10_PF_MOE_TMA");
+     if (!e || !*e) return -1;
+-    return std::atoi(e) != 0 ? 1 : 0;
++    const int v = std::atoi(e);
++    return v < 0 ? -1 : (v != 0 ? 1 : 0);
+   }();
+   return env_mode;
+ }
+@@ -4361,6 +4527,18 @@ void moe_prefill_down_at(void* ws, int M, int E, const MoeWeights& w, void* y_st
+     launch_pdl(ks4[g_tune.dring == 9][h][cs2], dim3(1, maxt), dim3(128), kDownAtFp4Smem, st, true, a, y_strip, cols);
+     return;
+   }
++  if (!bf16_strip) {
++    static const bool use_down_reg_fp8 =
++        !std::getenv("DSGB10_PF_DOWN_REG_FP8") || std::atoi(std::getenv("DSGB10_PF_DOWN_REG_FP8")) != 0;
++    if (use_down_reg_fp8 && M >= 1024) {
++      const int maxt256 = E + P / 256 + 1;
++      a.ntiles = b.ntiles256;
++      a.tiles = b.tiles256;
++      launch_pdl(cs2 ? k_moe_down_reg_fp8<true> : k_moe_down_reg_fp8<false>, dim3(ncb, maxt256), dim3(256),
++                 kDownRegFp8Smem, st, true, a, static_cast<float*>(y_strip), cols);
++      return;
++    }
++  }
+   static const K ks[2][2][2][2] = {
+       {{{k_moe_down_g_at<3, false, false, false>, k_moe_down_g_at<3, false, false, true>},
+         {k_moe_down_g_at<3, false, true, false>, k_moe_down_g_at<3, false, true, true>}},
+@@ -4456,7 +4634,7 @@ void moe_prefill_sliced(const uint8_t* xq, const uint8_t* xs, int M, const int*
+     if (fork) CUDA_CHECK(cudaEventRecord(ev[1], cfg.side));
+   }
+   if (cfg.phases & 1) {
+-    const bool build_w3_tiles = cfg.fp4_act && M >= 1024;
++    const bool build_w3_tiles = M >= 1024;
+     launch_pdl(k_moe_bucket, dim3(1), dim3(1024), 0, st, true, idx, P, E, b.cnt, b.off, b.cursor, b.ntiles, b.tiles,
+                b.done, ndone, g_tune.tord >= 0 ? g_tune.tord : g_tune.down_m > 0 && M >= g_tune.down_m ? 1 : kTileOrder, tr,
+                build_w3_tiles ? b.ntiles128 : nullptr, build_w3_tiles ? b.tiles128 : nullptr,
+diff --git a/ds41f-4xgx10-switchless/engine/model/model.cu b/ds41f-4xgx10-switchless/engine/model/model.cu
+index 6782e4b..e46d90d 100644
+--- a/ds41f-4xgx10-switchless/engine/model/model.cu
++++ b/ds41f-4xgx10-switchless/engine/model/model.cu
+@@ -157,6 +157,17 @@ int wide_exact() {
+   static const int v = getenv("DSGB10_WIDE_EXACT") ? atoi(getenv("DSGB10_WIDE_EXACT")) : 0;
+   return exact_solo() && !g_xbody ? 0 : v;
+ }
++int wide_rows_maxr() {
++  static const int v = [] {
++    const int x = getenv("DSGB10_WIDE_ROWS_MAXR") ? atoi(getenv("DSGB10_WIDE_ROWS_MAXR")) : 0;
++    return x < 0 ? 0 : x > 64 ? 64 : x;
++  }();
++  return v;
++}
++int wide_rows_bits(int R) {
++  static const int b = getenv("DSGB10_WIDE_ROWS_BITS") ? atoi(getenv("DSGB10_WIDE_ROWS_BITS")) : 72;
++  return (R > kDecodeRows && R <= wide_rows_maxr()) ? b : 0;
++}
+ int wide_gq() {
+   static const int v = getenv("DSGB10_WIDE_EXACT_GQ") ? atoi(getenv("DSGB10_WIDE_EXACT_GQ")) : 0;
+   return v;
+@@ -365,6 +376,9 @@ Model::Impl::Impl(int r, const Options& op) : rank(r), opt(op) {
+     std::printf("model: rank 0: DSGB10_AWQ_DUMP=%s (target_n=%llu)\n", awq_dump.path.c_str(),
+                 (unsigned long long)awq_dump.target_n);
+   }
++  if (rank == 0 && wide_rows_maxr() > 0)
++    std::printf("model: rank 0: DSGB10_WIDE_ROWS_MAXR=%d DSGB10_WIDE_ROWS_BITS=%d\n",
++                wide_rows_maxr(), getenv("DSGB10_WIDE_ROWS_BITS") ? atoi(getenv("DSGB10_WIDE_ROWS_BITS")) : 72);
+   if (rank == 0 && wide_fp4)
+     std::printf("model: rank 0: DSGB10_WIDE_FP4=%d (wqb=%d wob=%d gate=%d sh=%d woa4=%d, skip=%d)\n", wide_fp4,
+                 (wide_fp4 & 1) != 0, (wide_fp4 & 2) != 0, (wide_fp4 & 4) != 0, (wide_fp4 & 8) != 0,
+@@ -1240,8 +1254,9 @@ void Model::Impl::engram_apply(int L, int R) {
+   ops::wait_seq(&e_done[e], &in_d->e_wait[e], st);
+   comm::allgather(ch, e_send[e], e_gath, engram_seg(R), st);
+   ops::engram_pack(e_gath, e_off[e], R, e_xq, e_xs, st);
+-  const int eg = R > kDecodeRows ? ((wide_exact() & 16) ? kDecodeRows : 0) : R > dsk::kLowRows && (r16_exact() & 16) ? dsk::kLowRows : 0;
+-  if (eg && R > kDecodeRows && (wide_exact() & 64)) {  // exact wide: the decode GEMV's sums, one read of the weights
++  const int ewx = (R > kDecodeRows && R <= 64) ? (wide_exact() | wide_rows_bits(R)) : 0;
++  const int eg = R > kDecodeRows ? ((ewx & 16) ? kDecodeRows : 0) : R > dsk::kLowRows && (r16_exact() & 16) ? dsk::kLowRows : 0;
++  if (eg && R > kDecodeRows && (ewx & 64)) {  // exact wide: the decode GEMV's sums, one read of the weights
+     const dsk::Fp8Seg es{w.e_wkv, w.e_skv, e_kv, kEngramN};
+     dsk::gemv_fp8_rows(e_xq, e_xs, R, &es, 1, kEngramK, c8k, st);
+   } else if (eg) {  // exact: the decode GEMV in groups
+@@ -1308,7 +1323,7 @@ void Model::Impl::attention(int L, int R, int ctx, bool dumps, bool sub_in, Sink
+   float* pcs = pck + (size_t)R * kCompPart;
+   const dsk::Fp8Seg seg[2] = {{w.wqa, w.sqa, pqa, kQaPart}, {w.wkv, w.skv, pkv, kKvPart}};
+   const bool wide = R > kDecodeRows;  // wide64 (docs/wide64.md): the prefill GEMMs
+-  const int wx = wide ? wide_exact() : 0;
++  const int wx = (wide && R <= 64) ? (wide_exact() | wide_rows_bits(R)) : 0;
+   const int lx = R > dsk::kLowRows && !wide ? r16_exact() : 0;
+   const loop::LayerLoRA* ll = active_loop_lora(L);
+   // Wave 4B: y (BF16 normed attention input) is only read by dumps, compressor (ncomp), indexer (idx_src), or LoRA.
+@@ -1846,7 +1861,7 @@ void Model::Impl::ffn(int L, int R, bool dumps, Sink* sink, int pos0) {
+   // ffn_norm + the router's 384 logits in one launch (CTA 0 also quantises the normed input for the
+   // experts); the MoE runs the top-6 selection itself
+   const bool wide = R > kDecodeRows;
+-  const int wx = wide ? wide_exact() : 0;
++  const int wx = (wide && R <= 64) ? (wide_exact() | wide_rows_bits(R)) : 0;
+   const int* osess = oea_solo() ? nullptr : in_d->sess;  // exact: no re-routing of one session's rows
+   const int lx = R > dsk::kLowRows && !wide ? r16_exact() : 0;
+   // the wide step's shared expert beside the gate and the router (side stream sb), whenever the wide
+diff --git a/ds41f-4xgx10-switchless/engine/model/prefill.cu b/ds41f-4xgx10-switchless/engine/model/prefill.cu
+index 8b5d080..768c09c 100644
+--- a/ds41f-4xgx10-switchless/engine/model/prefill.cu
++++ b/ds41f-4xgx10-switchless/engine/model/prefill.cu
+@@ -59,6 +59,7 @@ void Model::Impl::prefill_alloc(comm::Ring* ring) {
+   Prefill& p = *pf;
+   p.ced_pyramid = parse_ced_pyramid(std::getenv("DSGB10_CED_PYRAMID"));
+   p.ced_min_skip = parse_ced_min_skip(std::getenv("DSGB10_CED_MIN_SKIP"));
++  p.ced_replay_pad = parse_ced_replay_pad(std::getenv("DSGB10_CED_REPLAY_PAD"));
+   const int M = std::max(opt.prefill_rows, p.ced_replay_n()), Q = q_rows(M), M4 = 4 * Q;
+   p.cap = M, p.Q = Q;
+   {
+@@ -90,13 +91,13 @@ void Model::Impl::prefill_alloc(comm::Ring* ring) {
+     p.idx_topk_min_seq = parse_idx_topk_min_seq(std::getenv("DSGB10_PF_IDX_TOPK_MIN_SEQ"));
+     if (rank == 0 && (p.dp_attn || p.dp_sh || p.moe_at || p.moe_bf16rs || p.moe_fp4 || p.dense_fp4 ||
+                       p.moe_det || p.fp8_layers || p.idx_topk_max != kIdxTopk ||
+-                      p.ced_pyramid || p.ced_min_skip > 0))
++                      p.ced_pyramid || p.ced_min_skip > 0 || p.ced_replay_pad > 0))
+       std::printf("pf: rank 0: dp_attn=%d dp_sh=%d moe_at=%d at_bf16=%d bf16rs=%d moe_fp4=%d dense_fp4=%d "
+                   "moe_det=%d fp8_layers=0x%llx idx_topk_max=%d idx_topk_min_seq=%d "
+-                  "ced_pyramid=%d ced_min_skip=%d\n",
++                  "ced_pyramid=%d ced_min_skip=%d ced_replay_n=%d\n",
+                   (int)p.dp_attn, (int)p.dp_sh, p.moe_at, (int)p.moe_at_bf16, (int)p.moe_bf16rs, (int)p.moe_fp4,
+                   p.dense_fp4, (int)p.moe_det, (unsigned long long)p.fp8_layers, p.idx_topk_max,
+-                  p.idx_topk_min_seq, (int)p.ced_pyramid, p.ced_min_skip);
++                  p.idx_topk_min_seq, (int)p.ced_pyramid, p.ced_min_skip, p.ced_replay_n());
+     const char* pr_e = std::getenv("DSGB10_PF_PROF");
+     p.prof = rank == 0 && pr_e && std::atoi(pr_e) != 0;
+     if (p.prof) {
+@@ -782,8 +783,15 @@ void Model::Impl::attention_p(int L, int a, int M, const std::vector<std::pair<i
+         const char* e = std::getenv("DSGB10_PF_AG_SPLIT");
+         return !e || std::atoi(e) != 0;
+       }();
+-      const bool can_slice = fp4_ffn && p.dp_sh && ag_split_a && !ll && !(opt.wave_probe >> L & 1) &&
+-                             g.sh_w1_4 && g.sh_w3_4 && g.sh_w2_4;
++      static const int fp8_ag_ov = [] {
++        const char* e = std::getenv("DSGB10_PF_FP8_AG_OVERLAP");
++        return e ? std::atoi(e) : 0;
++      }();
++      const bool fp8_slice = fp8_ag_ov >= 2 && !fp4_ffn && !p.moe_fp4 && p.dp_sh && ag_split_a && !ll &&
++                             !(opt.wave_probe >> L & 1) && !p.moe_det && !fp8_L &&
++                             !dsk::moe_prefill_fuses(M) && L < 20;
++      const bool can_slice = (fp4_ffn && p.dp_sh && ag_split_a && !ll && !(opt.wave_probe >> L & 1) &&
++                              g.sh_w1_4 && g.sh_w3_4 && g.sh_w2_4) || fp8_slice;
+       const int ag_s = can_slice ? pf_ag_slices(Q) : 1;
+       p.ag_slices = ag_s;
+       if (ag_s > 1) {
+@@ -805,8 +813,13 @@ void Model::Impl::attention_p(int L, int a, int M, const std::vector<std::pair<i
+             b.fn_parts = w.p_hcfn[1], b.scale = w.hc_scale[1], b.base = w.hc_base[1];
+             b.norm_w = U(w.ffn_norm);
+             b.x_out = U(p.y + (size_t)off * kDim);
+-            b.xq4 = p.yq4 + qoff * (kDim / 2);
+-            b.xs4 = p.ys4 + qoff * (kDim / 32);
++            if (fp4_ffn) {
++              b.xq4 = p.yq4 + qoff * (kDim / 2);
++              b.xs4 = p.ys4 + qoff * (kDim / 32);
++            } else {
++              b.xq = p.yq + qoff * kDim;
++              b.xs = p.ys + qoff * (kDim / 32);
++            }
+             b.pre_out = p.pm + (size_t)off * kHc;
+             b.post_out = p.f_post + (size_t)off * kHc;
+             b.comb_out = p.f_comb + (size_t)off * kHc * kHc;
+@@ -815,10 +828,17 @@ void Model::Impl::attention_p(int L, int a, int M, const std::vector<std::pair<i
+           }
+           cs_after(p, st, s);
+           const size_t dst_off = (size_t)s * kRanks * qs;
+-          const comm::AgSeg ag_sl[2] = {
+-              {p.yq4 + qoff * (kDim / 2), p.yq4 + dst_off * (kDim / 2), (size_t)qs * (kDim / 2)},
+-              {p.ys4 + qoff * (kDim / 32), p.ys4 + dst_off * (kDim / 32), (size_t)qs * (kDim / 32)}};
+-          comm::allgather_multi(pf_ag_ch(ch), ag_sl, 2, p.cs, pf_rsb()[3]);
++          if (fp4_ffn) {
++            const comm::AgSeg ag_sl[2] = {
++                {p.yq4 + qoff * (kDim / 2), p.yq4 + dst_off * (kDim / 2), (size_t)qs * (kDim / 2)},
++                {p.ys4 + qoff * (kDim / 32), p.ys4 + dst_off * (kDim / 32), (size_t)qs * (kDim / 32)}};
++            comm::allgather_multi(pf_ag_ch(ch), ag_sl, 2, p.cs, pf_rsb()[3]);
++          } else {
++            const comm::AgSeg ag_sl[2] = {
++                {p.yq + qoff * kDim, p.yq + dst_off * kDim, (size_t)qs * kDim},
++                {p.ys + qoff * (kDim / 32), p.ys + dst_off * (kDim / 32), (size_t)qs * (kDim / 32)}};
++            comm::allgather_multi(pf_ag_ch(ch), ag_sl, 2, p.cs, pf_rsb()[3]);
++          }
+         }
+       } else {
+         boundary_p(n, p.sub, p.x, p.a_post, p.a_comb, p.a_pre, p.mid, L, 1, p.pm, p.f_post, p.f_comb, fp4_ffn);
+@@ -829,8 +849,15 @@ void Model::Impl::attention_p(int L, int a, int M, const std::vector<std::pair<i
+         const char* e = std::getenv("DSGB10_PF_AG_SPLIT");
+         return !e || std::atoi(e) != 0;
+       }();
+-      const bool can_slice = fp4_ffn && p.dp_sh && ag_split_a && !ll && !(opt.wave_probe >> L & 1) &&
+-                             g.sh_w1_4 && g.sh_w3_4 && g.sh_w2_4;
++      static const int fp8_ag_ov = [] {
++        const char* e = std::getenv("DSGB10_PF_FP8_AG_OVERLAP");
++        return e ? std::atoi(e) : 0;
++      }();
++      const bool fp8_slice = fp8_ag_ov >= 2 && !fp4_ffn && !p.moe_fp4 && p.dp_sh && ag_split_a && !ll &&
++                             !(opt.wave_probe >> L & 1) && !p.moe_det && !fp8_L &&
++                             !dsk::moe_prefill_fuses(M) && L < 20;
++      const bool can_slice = (fp4_ffn && p.dp_sh && ag_split_a && !ll && !(opt.wave_probe >> L & 1) &&
++                              g.sh_w1_4 && g.sh_w3_4 && g.sh_w2_4) || fp8_slice;
+       const int ag_s = can_slice ? pf_ag_slices(Q) : 1;
+       p.ag_slices = ag_s;
+       if (ag_s > 1) {
+@@ -839,10 +866,17 @@ void Model::Impl::attention_p(int L, int a, int M, const std::vector<std::pair<i
+           const size_t qoff = ((size_t)s * kRanks + rank) * qs;
+           const size_t dst_off = (size_t)s * kRanks * qs;
+           cs_after(p, st, s);
+-          const comm::AgSeg ag_sl[2] = {
+-              {p.yq4 + qoff * (kDim / 2), p.yq4 + dst_off * (kDim / 2), (size_t)qs * (kDim / 2)},
+-              {p.ys4 + qoff * (kDim / 32), p.ys4 + dst_off * (kDim / 32), (size_t)qs * (kDim / 32)}};
+-          comm::allgather_multi(pf_ag_ch(ch), ag_sl, 2, p.cs, pf_rsb()[3]);
++          if (fp4_ffn) {
++            const comm::AgSeg ag_sl[2] = {
++                {p.yq4 + qoff * (kDim / 2), p.yq4 + dst_off * (kDim / 2), (size_t)qs * (kDim / 2)},
++                {p.ys4 + qoff * (kDim / 32), p.ys4 + dst_off * (kDim / 32), (size_t)qs * (kDim / 32)}};
++            comm::allgather_multi(pf_ag_ch(ch), ag_sl, 2, p.cs, pf_rsb()[3]);
++          } else {
++            const comm::AgSeg ag_sl[2] = {
++                {p.yq + qoff * kDim, p.yq + dst_off * kDim, (size_t)qs * kDim},
++                {p.ys + qoff * (kDim / 32), p.ys + dst_off * (kDim / 32), (size_t)qs * (kDim / 32)}};
++            comm::allgather_multi(pf_ag_ch(ch), ag_sl, 2, p.cs, pf_rsb()[3]);
++          }
+         }
+       }
+       if (pr) {
+@@ -1016,7 +1050,11 @@ void Model::Impl::ffn_p(int L, int M) {
+   const bool rep_moe_opt = rep_moe_env && fuses && !moe_fp4 && M <= 256;
+   const int ag_s = p.ag_slices;
+   p.ag_slices = 1;
+-  const bool early_ag = (ag_s == 1) && (((dp_sh && had_fp4) || (!dp_sh && rep_moe_opt)) && ag_split);
++  static const int fp8_ag_ov_f = [] {
++    const char* e = std::getenv("DSGB10_PF_FP8_AG_OVERLAP");
++    return e ? std::atoi(e) : 0;
++  }();
++  const bool early_ag = (ag_s == 1) && ((((dp_sh && had_fp4) || (dp_sh && p.dp_attn && !moe_fp4 && fp8_ag_ov_f >= 1) || (!dp_sh && rep_moe_opt)) && ag_split));
+   const comm::AgSeg ag[4] = {
+       moe_fp4 ? comm::AgSeg{p.yq4 + (size_t)r0 * (kDim / 2), p.yq4, (size_t)Q * (kDim / 2)}
+               : comm::AgSeg{p.yq + (size_t)r0 * kDim, p.yq, (size_t)Q * kDim},
+@@ -1079,10 +1117,27 @@ void Model::Impl::ffn_p(int L, int M) {
+           dsk::gemm_mxf4_k64_p(p.shq_dp, p.shs_dp, n, g.sh_w2_4, g.sh_s2_4, kDim, kRanks * kInterPart, p.sh_sub, st);
+         }
+       } else {
+-        dsk::gemm_fp8_swiglu_p(p.yq + (size_t)r0 * kDim, p.ys + (size_t)r0 * (kDim / 32), n, g.sh_w1, g.sh_s1, g.sh_w3,
+-                               g.sh_s3, kRanks * kInterPart, kDim, p.shq_dp, p.shs_dp, st);
+-        const dsk::Fp8Seg sh2{g.sh_w2, g.sh_s2, p.sh_sub, kDim};
+-        dsk::gemm_fp8_p(p.shq_dp, p.shs_dp, n, &sh2, 1, kRanks * kInterPart, st);
++        if (ag_s > 1) {
++          const int qs = Q / ag_s;
++          for (int s = 0; s < ag_s; ++s) {
++            const int off = s * qs;
++            const int ns = std::max(0, std::min(qs, n - off));
++            if (ns <= 0) continue;
++            const size_t qoff = ((size_t)s * kRanks + rank) * qs;
++            dsk::gemm_fp8_swiglu_p(p.yq + qoff * kDim, p.ys + qoff * (kDim / 32), ns, g.sh_w1, g.sh_s1, g.sh_w3,
++                                   g.sh_s3, kRanks * kInterPart, kDim,
++                                   p.shq_dp + (size_t)off * (kRanks * kInterPart),
++                                   p.shs_dp + (size_t)off * (kRanks * kInterPart / 32), st);
++            const dsk::Fp8Seg sh2{g.sh_w2, g.sh_s2, p.sh_sub + (size_t)off * kDim, kDim};
++            dsk::gemm_fp8_p(p.shq_dp + (size_t)off * (kRanks * kInterPart),
++                            p.shs_dp + (size_t)off * (kRanks * kInterPart / 32), ns, &sh2, 1, kRanks * kInterPart, st);
++          }
++        } else {
++          dsk::gemm_fp8_swiglu_p(p.yq + (size_t)r0 * kDim, p.ys + (size_t)r0 * (kDim / 32), n, g.sh_w1, g.sh_s1, g.sh_w3,
++                                 g.sh_s3, kRanks * kInterPart, kDim, p.shq_dp, p.shs_dp, st);
++          const dsk::Fp8Seg sh2{g.sh_w2, g.sh_s2, p.sh_sub, kDim};
++          dsk::gemm_fp8_p(p.shq_dp, p.shs_dp, n, &sh2, 1, kRanks * kInterPart, st);
++        }
+       }
+     }
+     rs_join(p, st);
+@@ -1766,7 +1821,7 @@ uint64_t Model::Impl::prefill(int a, int M, const Sampling* sp, int handle, cons
+       }
+     }
+   }
+-  const int Mh = ced ? ced_final_rows(p.ced_pyramid) : M;  // the rows of the pass the head reads
++  const int Mh = ced ? (p.ced_pyramid ? ced_final_rows(true) : p.ced_replay_n()) : M;  // the rows of the pass the head reads
+   uint64_t n = ~0ull;
+   if (sp) {  // the last row through the head and the sampling, as a step of one row
+     NVTX_RANGE("head");
+diff --git a/ds41f-4xgx10-switchless/engine/model/prefill.h b/ds41f-4xgx10-switchless/engine/model/prefill.h
+index 3ba10a6..7128850 100644
+--- a/ds41f-4xgx10-switchless/engine/model/prefill.h
++++ b/ds41f-4xgx10-switchless/engine/model/prefill.h
+@@ -133,6 +133,15 @@ inline int parse_ced_min_skip(const char* env) {
+   if (!env || !env[0]) return 0;
+   return std::max(0, std::atoi(env));
+ }
++// Extra rows replayed in flat single-session CED beyond kReplay (128).
++// Default 16 (rep_n=144) fixes the even-length prefix-replay off-by-one:
++// q=n-2 needs decoder ring >= n-129, which missed dec_lo=n-128 by 1 token.
++inline int parse_ced_replay_pad(const char* env) {
++  if (!env || !env[0]) return 16;
++  const int v = std::max(0, std::atoi(env));
++  const int r = ((v + 3) / 4) * 4;
++  return std::min(r, kMaxReplay - kReplay);
++}
+ inline int ced_effective_min_len(bool pyramid, int min_skip) {
+   return std::max(pyramid ? kMaxReplay : kReplay, std::max(0, min_skip));
+ }
+@@ -203,7 +212,8 @@ struct Prefill {
+   int idx_topk_min_seq = kIdxTopkDefaultMinSeq;  // DSGB10_PF_IDX_TOPK_MIN_SEQ (default 16384)
+   bool ced_pyramid = false;       // DSGB10_CED_PYRAMID=1 (512->448->384->320->256 taper)
+   int ced_min_skip = 0;           // DSGB10_CED_MIN_SKIP (0 = legacy replay_n)
+-  int ced_replay_n() const { return ced_pyramid ? kMaxReplay : kReplay; }
++  int ced_replay_pad = 16;   // DSGB10_CED_REPLAY_PAD (default 16 -> rep_n=144, multiple of 4)
++  int ced_replay_n() const { return ced_pyramid ? kMaxReplay : (kReplay + ced_replay_pad); }
+   inline bool fp8_layer(int L) const { return L >= 0 && L < kLayers && ((fp8_layers >> L) & 1ull); }
+   bool prof = false;         // DSGB10_PF_PROF=1: per-stage ms breakdown on rank 0
+   enum ProfStage {
+diff --git a/ds41f-4xgx10-switchless/engine/model/spec.cu b/ds41f-4xgx10-switchless/engine/model/spec.cu
+index bd197fb..373db9e 100644
+--- a/ds41f-4xgx10-switchless/engine/model/spec.cu
++++ b/ds41f-4xgx10-switchless/engine/model/spec.cu
+@@ -2105,7 +2105,8 @@ void Model::Impl::spec_prefill_accept(int a, int M, int handle, const std::vecto
+     const int P = a + M;
+     std::vector<int> at_end;
+     if (std::count(snaps.begin(), snaps.end(), P)) at_end.push_back(P);
+-    return spec_prefill_accept(P - kReplay, kReplay, handle, at_end, false, true);
++    const int rep_n = pf ? pf->ced_replay_n() : kReplay;
++    return spec_prefill_accept(P - rep_n, rep_n, handle, at_end, false, true);
+   }
+   Spec& sp = *spec;
+   int C;
+diff --git a/ds41f-4xgx10-switchless/engine/server/serve.cpp b/ds41f-4xgx10-switchless/engine/server/serve.cpp
+index d9a98c4..0df7cfa 100644
+--- a/ds41f-4xgx10-switchless/engine/server/serve.cpp
++++ b/ds41f-4xgx10-switchless/engine/server/serve.cpp
+@@ -614,8 +614,17 @@ inline bool ced_pyramid_on() {
+   static const bool v = std::getenv("DSGB10_CED_PYRAMID") && std::atoi(std::getenv("DSGB10_CED_PYRAMID")) != 0;
+   return v;
+ }
+-inline int ced_replay_n() { return ced_pyramid_on() ? 512 : kReplay; }
+-inline int ced_ring_valid_rows() { return ced_pyramid_on() ? 256 : kReplay; }
++inline int ced_replay_pad_env() {
++  static const int v = [] {
++    const char* e = std::getenv("DSGB10_CED_REPLAY_PAD");
++    if (!e || !e[0]) return 16;
++    const int x = std::max(0, std::atoi(e));
++    return std::min(((x + 3) / 4) * 4, 512 - kReplay);
++  }();
++  return v;
++}
++inline int ced_replay_n() { return ced_pyramid_on() ? 512 : (kReplay + ced_replay_pad_env()); }
++inline int ced_ring_valid_rows() { return ced_pyramid_on() ? 256 : (kReplay + ced_replay_pad_env()); }
+ inline int ced_min_len() {
+   static const int v = [] {
+     const char* e = std::getenv("DSGB10_CED_MIN_SKIP");
+@@ -2201,13 +2210,23 @@ class Server {
+           want_tail_snap = sn_tail;
+       }
+     }
++    static const int pf_yield_chunk = [] {
++      const char* e = std::getenv("DSGB10_PF_YIELD_CHUNK");
++      return e ? std::max(0, std::atoi(e)) : 0;
++    }();
++    static const int pf_yield_steps = [] {
++      const char* e = std::getenv("DSGB10_PF_YIELD_STEPS");
++      return e ? std::max(1, std::atoi(e)) : 1;
++    }();
+     int taken_tail_snap = -1;
+     while (pos < n) {
+       if (Io::cancelled(f.rq)) {
+         cancelled = true;
+         break;
+       }
+-      const int R = std::min(o_.prefill_rows, n - pos);
++      const bool can_yield = (pf_yield_chunk > 0) && !rot_.empty() && !want_plp && !clear_imgs;
++      const int chunk_cap = can_yield ? std::min(o_.prefill_rows, pf_yield_chunk) : o_.prefill_rows;
++      const int R = std::min(chunk_cap, n - pos);
+       const bool last = pos + R == n;
+       Cmd c{};
+       c.slot = s;
+@@ -2247,7 +2266,7 @@ class Server {
+                   (want_plp ? kPfPromptLp : 0);
+         c.total_prompt = want_plp ? n : 0;
+         const int rest = n - pos - R;
+-        c.next = rest > o_.small_rows || ((ced || !step_ok) && rest > 0) ? std::min(o_.prefill_rows, rest) : 0;
++        c.next = rest > o_.small_rows || ((ced || !step_ok) && rest > 0) ? std::min(chunk_cap, rest) : 0;
+         for (int i = 0; i < c.n_snaps; ++i)
+           if (ced && c.snaps[i] < n) S->enc_snaps.push_back(c.snaps[i]);  // the replay covers only one at n
+         issue(c);
+@@ -2271,6 +2290,9 @@ class Server {
+       wd_.started = 0;
+       S->hist.insert(S->hist.end(), prompt.begin() + pos, prompt.begin() + pos + R);
+       pos += R;
++      if (!last && can_yield && !cancelled) {
++        for (int ys = 0; ys < pf_yield_steps && !rot_.empty(); ++ys) run(true, h.session_id);
++      }
+     }
+     if (clear_imgs) {  // vision: the spans are for this prompt's chunks only
+       Cmd c{};
+@@ -2497,9 +2519,10 @@ class Server {
+   // to its end, or until a new request that can have a slot pauses them all (prefill first), or, while
+   // requests wait for a slot, for a turn of o_.slice tokens. Then they wait again: the paused ones first, in
+   // their order, those whose turn is over last.
+-  void run() {
++  void run(bool yield_one_step = false, uint64_t pin_sid = 0) {
+     std::vector<Flight> fl;
+     std::set<uint64_t> keep;
++    if (pin_sid != 0) keep.insert(pin_sid);
+     std::deque<Flight> later;  // big_slots / loop isolation
+     bool have_loop_mode = false, want_loop = false;
+     while (fl.size() < slot_.size() && !rot_.empty()) {
+@@ -2513,6 +2536,10 @@ class Server {
+       const auto it = sess_.find(f.rq.h.session_id);
+       const int need = need_clamped(f.rq);
+       const bool live = it != sess_.end() && it->second.slot >= 0 && fits(it->second.slot, need);
++      if (yield_one_step && !live) {
++        later.push_back(std::move(f));
++        continue;
++      }
+       if (!live && pick_slot(keep, need) < 0) {
+         later.push_back(std::move(f));
+         continue;
+@@ -2529,8 +2556,8 @@ class Server {
+     if (io_.has_jump_forward()) apply_pending_jf(fl);
+     const bool turns = o_.slice > 0 && !rot_.empty();  // requests wait for a slot: a turn each
+     std::vector<uint32_t> why(fl.size());
+-    if (fl.size() == 1) why[0] = decode_one(fl[0], turns);
+-    else decode_batch(fl, turns, why);
++    if (fl.size() == 1) why[0] = decode_one(fl[0], turns, yield_one_step);
++    else decode_batch(fl, turns, why, yield_one_step);
+     std::vector<Flight> paused;
+     for (size_t k = 0; k < fl.size(); ++k) {
+       fl[k].t_paused = now_s();
+@@ -2601,7 +2628,7 @@ class Server {
+ 
+   // Flight f's run alone, in its slot: the decode loop (speculative with drafts, unless --no-spec) from its
+   // next token on. Its end (fe::k*), or kPaused / kTurn.
+-  uint32_t decode_one(Flight& f, bool turns) {
++  uint32_t decode_one(Flight& f, bool turns, bool yield_one_step = false) {
+     const fe::SubmitHeader& h = f.rq.h;
+     Session* S = find(h.session_id);
+     const int pos = (int)(f.rq.prompt.size() + f.out.size()) - 1, max_new = (int)h.max_new_tokens;
+@@ -2617,7 +2644,7 @@ class Server {
+     c.limit = m_.slot_ctx(S->slot);
+     c.n_stop = (int)f.rq.stop.size();
+     std::copy(f.rq.stop.begin(), f.rq.stop.end(), c.stop);
+-    c.ahead = 1;
++    c.ahead = yield_one_step ? 0 : 1;
+     c.handle = S->h;
+     c.snap_every = o_.snap_every;
+     const bool is_loop = (h.flags & fe::kFlagLoop) != 0;
+@@ -2653,7 +2680,7 @@ class Server {
+       tokens(f.rq, o, row);  // a paused request's last tokens too: the session holds them
+       f.out.push_back(o.row[row].token);
+       f.emitted_cnt->store((uint32_t)f.out.size(), std::memory_order_relaxed);
+-      if (!ctl && (io_.has_jump_forward() || io_.has_token_mask() || ((io_.submit_waiting() || !ready_.empty()) && admissible()) || has_admissible_wait())) {  // new request or mid-stream kJumpForward: pause cleanly
++      if (!ctl && (yield_one_step || io_.has_jump_forward() || io_.has_token_mask() || ((io_.submit_waiting() || !ready_.empty()) && admissible()) || has_admissible_wait())) {  // new request or mid-stream kJumpForward: pause cleanly
+         m_.set_ctl(1);
+         ctl = pause = true;
+       }
+@@ -2681,7 +2708,7 @@ class Server {
+   // The flights' run together, each in its own slot: a row of each per step (batch_loop), or with drafts
+   // (spec_batch_loop, B3) when the server has them and the batch is small enough for a draft each; with
+   // drafts the last one left pauses, to go on alone. Each one's end (fe::k*), or kPaused / kTurn, in why.
+-  void decode_batch(std::vector<Flight>& fl, bool turns, std::vector<uint32_t>& why) {
++  void decode_batch(std::vector<Flight>& fl, bool turns, std::vector<uint32_t>& why, bool yield_one_step = false) {
+     const int n = (int)fl.size();
+     const bool want_loop = (fl[0].rq.h.flags & fe::kFlagLoop) != 0;
+     const bool drafts = !want_loop && o_.spec && m_.spec() && n <= m_.spec_batch_rows() / 2 && n <= m_.spec_batch_entries();
+@@ -2706,6 +2733,7 @@ class Server {
+     c.op = drafts ? kCmdSpecBatch : kCmdBatch;
+     c.n = n;
+     c.slot = e[0].slot;
++    c.ahead = yield_one_step ? 0 : 1;
+     c.flags = (o_.spec && !want_loop ? kBatchSolo : 0) | (want_loop ? kCmdLoop : 0);
+     if (drafts) {
+       c.spec = 1;
+@@ -2768,7 +2796,7 @@ class Server {
+       if (early && ends) end_now(f, stop_id(f, t) ? fe::kStop : fe::kLength);  // the reasons the run's end gives it
+       const bool want_io = (io_.submit_waiting() || !ready_.empty()) && (ends_ctx || gone > 0 || freed_max_ctx > 0 || admissible());
+       const bool want_wait = !wait_.empty() && (wait_adm || wait_wants_freed(freed_max_ctx));
+-      if (!(ctl[3] & kCtlPauseHi) && (io_.has_jump_forward() || io_.has_token_mask() || want_io || want_wait)) {
++      if (!(ctl[3] & kCtlPauseHi) && (yield_one_step || io_.has_jump_forward() || io_.has_token_mask() || want_io || want_wait)) {
+         ctl[3] |= kCtlPauseHi;
+         m_.set_ctl(ctl[0], ctl[1], ctl[2], ctl[3]);
+       }
+diff --git a/ds41f-4xgx10-switchless/frontend/src/server.rs b/ds41f-4xgx10-switchless/frontend/src/server.rs
+index df9f9ed..a02e425 100644
+--- a/ds41f-4xgx10-switchless/frontend/src/server.rs
++++ b/ds41f-4xgx10-switchless/frontend/src/server.rs
+@@ -2005,7 +2005,7 @@ impl Gen {
+                                         keep_tokens: self.kept,
+                                     });
+                                     self.app.engine.cancel(self.req_id);
+-                                } else {
++                                } else if self.parser.in_reasoning() || self.max_tokens_total > 1024 {
+                                     eprintln!("req {}: repetition loop after {} tokens; keeping {keep}", self.req_id, out_ids.len());
+                                     self.stopped = Some(Finish::Stop);
+                                     self.stopped_by_user = true;
+@@ -9961,6 +9961,7 @@ pub(crate) mod tests {
+         let _ = std::fs::remove_file(&sock_path);
+         let ul = UnixListener::bind(&sock_path).unwrap();
+         let spiral_srv = Arc::new(spiral_ids);
++        let vis_len = vis_spiral_ids.len();
+         let vis_srv = Arc::new(vis_spiral_ids);
+         let answer_srv = Arc::new(answer_ids);
+         let saw_phase2 = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+@@ -10104,6 +10105,19 @@ pub(crate) mod tests {
+         let v_vis: Value = serde_json::from_str(&decode_http_body(&r_vis)).unwrap();
+         assert_eq!(v_vis["choices"][0]["finish_reason"], "stop");
+         assert_eq!(saw_phase2.load(Ordering::SeqCst), 1, "visible-content loop must NOT pivot");
++        assert!(v_vis["usage"]["completion_tokens"].as_u64().unwrap() < vis_len as u64, "long visible loop must abort");
++
++        // Case (c): short visible-content continuation (max_tokens <= 1024, e.g. C4 output=400) must NOT abort
++        let r_vis_short = http_post_raw(addr, "/v1/chat/completions", &json!({
++            "model": "m",
++            "messages": [{"role": "user", "content": "repeat plain text short"}],
++            "max_tokens": 400,
++            "temperature": 0.0
++        })).await;
++        let v_vis_short: Value = serde_json::from_str(&decode_http_body(&r_vis_short)).unwrap();
++        assert_eq!(v_vis_short["choices"][0]["finish_reason"], "stop");
++        assert_eq!(v_vis_short["usage"]["completion_tokens"].as_u64().unwrap(), vis_len as u64, "short visible continuation must complete");
++        assert_eq!(saw_phase2.load(Ordering::SeqCst), 1, "short visible continuation must NOT pivot");
+ 
+         srv_task.abort();
+         eng_task.abort();

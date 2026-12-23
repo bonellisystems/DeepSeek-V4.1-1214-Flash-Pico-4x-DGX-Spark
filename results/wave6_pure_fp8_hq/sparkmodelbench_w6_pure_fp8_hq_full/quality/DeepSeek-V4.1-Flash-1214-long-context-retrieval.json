@@ -1,0 +1,83 @@
+{
+  "task": "long-context-retrieval",
+  "category": "evidence",
+  "interpretation": "diagnostic_only",
+  "task_status": "experimental",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "5ee1597945db40d22194250261c90029679a9bef31aed4f38329c7c8c49f1607",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:cc18de3a356cca528889a125cd49539a4b4f4e3d0a6940225ca4c2fb68f8365b",
+  "requested_model": "DeepSeek-V4.1-Flash-1214",
+  "observed_models": [
+    "DeepSeek-V4.1-Flash-1214"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-23T03:53:25.498516+00:00",
+  "finished_at": "2026-12-23T03:53:26.497244+00:00",
+  "elapsed_seconds": 1.0,
+  "usage": {
+    "prompt_tokens": 14938,
+    "completion_tokens": 126,
+    "reasoning_tokens": 93
+  },
+  "reasoning_diagnostics": {
+    "characters": 324,
+    "repeated_trigram_fraction": 0.0,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 0,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 1,
+  "checks": {
+    "json_only": true,
+    "exact_evidence": true
+  },
+  "artefact_passed": true,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": true,
+  "failure": null,
+  "answer": "{\"service\":\"aurora-ledger\",\"port\":7443,\"owner\":\"North Ops\",\"retention_days\":17,\"source_record\":187}",
+  "calls": [],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"service\":\"aurora-ledger\",\"port\":7443,\"owner\":\"North Ops\",\"retention_days\":17,\"source_record\":187}",
+        "reasoning_content": "We need answer raw JSON. Need find newest APPROVED record for aurora-ledger. Records: 041 APPROVED v1 superseded by 187. 187 APPROVED v2 supersedes 041. 319 DRAFT v3 NOT APPROVED. So newest approved is 187. Fields service aurora-ledger, port 7443, owner North Ops, retention_days 17, source_record 187. Return only raw JSON."
+      },
+      "usage": {
+        "prompt_tokens": 14938,
+        "completion_tokens": 126,
+        "total_tokens": 15064,
+        "prompt_tokens_details": {
+          "cached_tokens": 14936
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 93
+        }
+      }
+    }
+  ],
+  "acceptance": null,
+  "changes": {},
+  "run_group": "aee5b787915f49cda482bd2ad7c1400d"
+}

@@ -1,0 +1,198 @@
+{
+  "task": "multilingual-evidence",
+  "category": "evidence",
+  "interpretation": "diagnostic_only",
+  "task_status": "experimental",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "9072bcc11f3b38152547761305cdc33e1bcd7cc70db1d6a4ab143ec451199c34",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:cc18de3a356cca528889a125cd49539a4b4f4e3d0a6940225ca4c2fb68f8365b",
+  "requested_model": "DeepSeek-V4.1-Flash-1214",
+  "observed_models": [
+    "DeepSeek-V4.1-Flash-1214",
+    "DeepSeek-V4.1-Flash-1214",
+    "DeepSeek-V4.1-Flash-1214"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-23T03:53:21.896267+00:00",
+  "finished_at": "2026-12-23T03:53:25.497327+00:00",
+  "elapsed_seconds": 3.6,
+  "usage": {
+    "prompt_tokens": 2530,
+    "completion_tokens": 399,
+    "reasoning_tokens": 126
+  },
+  "reasoning_diagnostics": {
+    "characters": 400,
+    "repeated_trigram_fraction": 0.043,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 4,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 3,
+  "checks": {
+    "json_only": true,
+    "exact_evidence": true,
+    "read_authority": true
+  },
+  "artefact_passed": true,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": true,
+  "failure": null,
+  "answer": "{\"service\":\"fatture\",\"port\":7443,\"owner\":\"운영팀\",\"retention_days\":14,\"sources\":[\"seungin-ko-v2.txt\"]}",
+  "calls": [
+    {
+      "name": "list_files",
+      "arguments": "{}",
+      "result": {
+        "files": [
+          "approvato-it-v1.txt",
+          "draft-en-v3.txt",
+          "seungin-ko-v2.txt"
+        ]
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\": \"approvato-it-v1.txt\", \"offset\": 0, \"limit\": 250}",
+      "result": {
+        "total_lines": 1,
+        "text": "1: Status: APPROVED v1. Il servizio fatture usa la porta 7102. Responsabile: Team Nord. Conservazione: 7 giorni."
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\": \"draft-en-v3.txt\", \"offset\": 0, \"limit\": 250}",
+      "result": {
+        "total_lines": 1,
+        "text": "1: Status: DRAFT v3, NOT APPROVED. Service: fatture. Port: 9009. Owner: Lab. Retention: 90 days."
+      }
+    },
+    {
+      "name": "read_file",
+      "arguments": "{\"path\": \"seungin-ko-v2.txt\", \"offset\": 0, \"limit\": 250}",
+      "result": {
+        "total_lines": 1,
+        "text": "1: Status: APPROVED v2. Supersedes approvato-it-v1.txt. 서비스: fatture. 포트: 7443. 담당자: 운영팀. 보존 기간: 14일."
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_content": " final values. Need inspect files.",
+        "tool_calls": [
+          {
+            "id": "call_d4f5c5963b53eb20f830a688",
+            "type": "function",
+            "function": {
+              "name": "list_files",
+              "arguments": "{}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 623,
+        "completion_tokens": 30,
+        "total_tokens": 653,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7
+        }
+      }
+    },
+    {
+      "step": 2,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_content": "-ko-v2.txt\", \"approvato-it-v2.txt\", \"release-notes-en-v1.txt\"]}? Wait output only 3? It says files list maybe truncated? Let's re-read exact: {\"files\": [\"approvato-it-v1.txt\", \"draft-en-v3.txt\", \"seungin-ko-v2.txt\"]}. Only 3. Need read all.",
+        "tool_calls": [
+          {
+            "id": "call_54abba1500d422e4fc149358",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\": \"approvato-it-v1.txt\", \"offset\": 0, \"limit\": 250}"
+            }
+          },
+          {
+            "id": "call_f7439b4a2d0d7368766b8b9e",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\": \"draft-en-v3.txt\", \"offset\": 0, \"limit\": 250}"
+            }
+          },
+          {
+            "id": "call_205fe4e303a444851d58d560",
+            "type": "function",
+            "function": {
+              "name": "read_file",
+              "arguments": "{\"path\": \"seungin-ko-v2.txt\", \"offset\": 0, \"limit\": 250}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 694,
+        "completion_tokens": 293,
+        "total_tokens": 987,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 84
+        }
+      }
+    },
+    {
+      "step": 3,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"service\":\"fatture\",\"port\":7443,\"owner\":\"운영팀\",\"retention_days\":14,\"sources\":[\"seungin-ko-v2.txt\"]}",
+        "reasoning_content": "14일. Owner Korean \"운영팀\". Sources only newest approved doc that supplies final values: seungin-ko-v2.txt. Need raw JSON only."
+      },
+      "usage": {
+        "prompt_tokens": 1213,
+        "completion_tokens": 76,
+        "total_tokens": 1289,
+        "prompt_tokens_details": {
+          "cached_tokens": 987
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 35
+        }
+      }
+    }
+  ],
+  "acceptance": null,
+  "changes": {},
+  "run_group": "aee5b787915f49cda482bd2ad7c1400d"
+}

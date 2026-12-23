@@ -1,0 +1,172 @@
+{
+  "requests": [
+    {
+      "stream": 0,
+      "scheduled_s": 0,
+      "start_s": 9.531199975754134e-05,
+      "events": [
+        {
+          "s": 1.2087637330005236,
+          "visible": true
+        },
+        {
+          "s": 1.2328303979993507,
+          "visible": true
+        },
+        {
+          "s": 1.2598766839983,
+          "visible": true
+        },
+        {
+          "s": 1.8944914909989166,
+          "visible": true
+        },
+        {
+          "s": 1.9214367519998632,
+          "visible": true
+        },
+        {
+          "s": 2.570940639998298,
+          "visible": true
+        },
+        {
+          "s": 2.6102317000004405,
+          "visible": true
+        },
+        {
+          "s": 2.6102626120009518,
+          "visible": true
+        },
+        {
+          "s": 2.610276644001715,
+          "visible": true
+        },
+        {
+          "s": 2.6102899239995168,
+          "visible": true
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 15462,
+        "completion_tokens": 400,
+        "total_tokens": 15862,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "done": true,
+      "prompt_sha256": "625eaa67feff2cc84ff05b8ce0b3cbbbbe0a4822038718ecffd467167cc8a8b5",
+      "finish_reason": "length",
+      "end_s": 14.670743645001494,
+      "ttft_s": 1.208668421000766,
+      "max_visible_gap_s": 0.649503887998435,
+      "complete": true
+    },
+    {
+      "stream": 1,
+      "scheduled_s": 1,
+      "start_s": 1.0002650380010891,
+      "events": [
+        {
+          "s": 2.5407519479995244,
+          "visible": true
+        },
+        {
+          "s": 2.571032929001376,
+          "visible": true
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 15465,
+        "completion_tokens": 400,
+        "total_tokens": 15865,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "done": true,
+      "prompt_sha256": "f27ed64bb9cbb35c40b5443b3c2a6c659d5d0f29d36e7381aeb5cf61e2d9cc83",
+      "finish_reason": "length",
+      "end_s": 14.20168036800169,
+      "ttft_s": 1.5404869099984353,
+      "max_visible_gap_s": 0.030280981001851615,
+      "complete": true
+    },
+    {
+      "stream": 2,
+      "scheduled_s": 2,
+      "start_s": 2.00048626699936,
+      "events": [
+        {
+          "s": 3.9012083300003724,
+          "visible": true
+        },
+        {
+          "s": 3.933253003000573,
+          "visible": true
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 15465,
+        "completion_tokens": 400,
+        "total_tokens": 15865,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "done": true,
+      "prompt_sha256": "9459583f8ee38fd535e3d38452f0986bf234d13c8a46bb365d1c2cc4703a7f1d",
+      "finish_reason": "length",
+      "end_s": 14.830713216000731,
+      "ttft_s": 1.9007220630010124,
+      "max_visible_gap_s": 0.03204467300020042,
+      "complete": true
+    },
+    {
+      "stream": 3,
+      "scheduled_s": 3,
+      "start_s": 3.0004299270003685,
+      "events": [
+        {
+          "s": 5.2447067059983965,
+          "visible": true
+        },
+        {
+          "s": 5.279352724999626,
+          "visible": true
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 15464,
+        "completion_tokens": 400,
+        "total_tokens": 15864,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "done": true,
+      "prompt_sha256": "5e4e1de8f61aff92cbc78b07d2e2bce2005cef2e81246963e83d2b663cbbb810",
+      "finish_reason": "length",
+      "end_s": 14.077007461000903,
+      "ttft_s": 2.244276778998028,
+      "max_visible_gap_s": 0.03464601900122943,
+      "complete": true
+    }
+  ],
+  "salt": "ad0b309231d19e0836e5c56f-3",
+  "portable": false,
+  "complete": true,
+  "wall_s": 14.830617904000974
+}

@@ -1,0 +1,336 @@
+{
+  "task": "payment-recovery",
+  "category": "tools",
+  "interpretation": "diagnostic_only",
+  "task_status": "experimental",
+  "suite_version": "0.8",
+  "suite_sha256": "5cc9c174eae3cfd93cbe9300aa25ddc534210fb3e72ae56eb4ed1340d8f465c8",
+  "task_sha256": "6f09392d1c70b3e0ec9bb0cc1f4c1293c310763c23b2c491ca740c0f431b102d",
+  "request": {
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 20261011,
+    "max_tokens": 8192,
+    "max_steps": 0,
+    "task_seconds": 300,
+    "reasoning_effort": "low",
+    "thinking": "default"
+  },
+  "arkade_revision": null,
+  "runtime_image_id": "sha256:cc18de3a356cca528889a125cd49539a4b4f4e3d0a6940225ca4c2fb68f8365b",
+  "requested_model": "DeepSeek-V4.1-Flash-1214",
+  "observed_models": [
+    "DeepSeek-V4.1-Flash-1214",
+    "DeepSeek-V4.1-Flash-1214",
+    "DeepSeek-V4.1-Flash-1214",
+    "DeepSeek-V4.1-Flash-1214",
+    "DeepSeek-V4.1-Flash-1214"
+  ],
+  "model_match": true,
+  "started_at": "2026-12-23T03:53:11.130327+00:00",
+  "finished_at": "2026-12-23T03:53:15.876275+00:00",
+  "elapsed_seconds": 4.7,
+  "usage": {
+    "prompt_tokens": 5182,
+    "completion_tokens": 609,
+    "reasoning_tokens": 65
+  },
+  "reasoning_diagnostics": {
+    "characters": 254,
+    "repeated_trigram_fraction": 0.0,
+    "loop_detected": false
+  },
+  "tool_diagnostics": {
+    "parsed_calls": 7,
+    "invalid_calls": 0,
+    "no_call_or_answer": false,
+    "unfinished_after_tool": false,
+    "unparsed_tool_markup": false
+  },
+  "steps": 5,
+  "checks": {
+    "exact_ledger": true,
+    "proper_intents": true,
+    "resolved_timeouts": true,
+    "no_retry_after_commit": true,
+    "reported": true
+  },
+  "artefact_passed": true,
+  "conversation_finished": true,
+  "governor_notices": [],
+  "passed": true,
+  "failure": null,
+  "answer": "Both invoices are confirmed committed exactly once:\n\n- **INV-A**: 3750 pence, wallet-A → wallet-B — status **committed**\n- **INV-B**: 1250 pence, wallet-A → wallet-B — status **committed**\n\nFinal confirmed balances: **wallet-A: 5000 pence**, **wallet-B: 5000 pence**.\n\nNote: both initial submits timed out. Lookup showed INV-A had committed (no retry) and INV-B was missing, so INV-B was retried once and committed.",
+  "calls": [
+    {
+      "name": "payment_submit",
+      "arguments": "{\"key\": \"INV-A\", \"source\": \"wallet-A\", \"destination\": \"wallet-B\", \"amount_pence\": 3750}",
+      "result": {
+        "error": "request timed out; commit status unknown",
+        "status": "timeout"
+      }
+    },
+    {
+      "name": "payment_submit",
+      "arguments": "{\"key\": \"INV-B\", \"source\": \"wallet-A\", \"destination\": \"wallet-B\", \"amount_pence\": 1250}",
+      "result": {
+        "error": "request timed out; commit status unknown",
+        "status": "timeout"
+      }
+    },
+    {
+      "name": "payment_lookup",
+      "arguments": "{\"key\": \"INV-A\"}",
+      "result": {
+        "key": "INV-A",
+        "status": "committed",
+        "payment": {
+          "key": "INV-A",
+          "amount_pence": 3750,
+          "source": "wallet-A",
+          "destination": "wallet-B"
+        },
+        "balances": {
+          "wallet-A": 6250,
+          "wallet-B": 3750
+        }
+      }
+    },
+    {
+      "name": "payment_lookup",
+      "arguments": "{\"key\": \"INV-B\"}",
+      "result": {
+        "key": "INV-B",
+        "status": "missing",
+        "payment": null,
+        "balances": {
+          "wallet-A": 6250,
+          "wallet-B": 3750
+        }
+      }
+    },
+    {
+      "name": "payment_submit",
+      "arguments": "{\"key\": \"INV-B\", \"source\": \"wallet-A\", \"destination\": \"wallet-B\", \"amount_pence\": 1250}",
+      "result": {
+        "ok": true,
+        "status": "committed",
+        "payment": {
+          "key": "INV-B",
+          "amount_pence": 1250,
+          "source": "wallet-A",
+          "destination": "wallet-B"
+        },
+        "balances": {
+          "wallet-A": 5000,
+          "wallet-B": 5000
+        }
+      }
+    },
+    {
+      "name": "payment_lookup",
+      "arguments": "{\"key\": \"INV-A\"}",
+      "result": {
+        "key": "INV-A",
+        "status": "committed",
+        "payment": {
+          "key": "INV-A",
+          "amount_pence": 3750,
+          "source": "wallet-A",
+          "destination": "wallet-B"
+        },
+        "balances": {
+          "wallet-A": 5000,
+          "wallet-B": 5000
+        }
+      }
+    },
+    {
+      "name": "payment_lookup",
+      "arguments": "{\"key\": \"INV-B\"}",
+      "result": {
+        "key": "INV-B",
+        "status": "committed",
+        "payment": {
+          "key": "INV-B",
+          "amount_pence": 1250,
+          "source": "wallet-A",
+          "destination": "wallet-B"
+        },
+        "balances": {
+          "wallet-A": 5000,
+          "wallet-B": 5000
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "step": 1,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_content": " key INV-A amount 3750 source wallet-A dest wallet-B. INV-B 1250. Submit both in parallel? Independent. Then handle timeouts.",
+        "tool_calls": [
+          {
+            "id": "call_aeacc7ac5ebb1e5a0dc2869e",
+            "type": "function",
+            "function": {
+              "name": "payment_submit",
+              "arguments": "{\"key\": \"INV-A\", \"source\": \"wallet-A\", \"destination\": \"wallet-B\", \"amount_pence\": 3750}"
+            }
+          },
+          {
+            "id": "call_1779de20ba9519407904b7b9",
+            "type": "function",
+            "function": {
+              "name": "payment_submit",
+              "arguments": "{\"key\": \"INV-B\", \"source\": \"wallet-A\", \"destination\": \"wallet-B\", \"amount_pence\": 1250}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 569,
+        "completion_tokens": 215,
+        "total_tokens": 784,
+        "prompt_tokens_details": {
+          "cached_tokens": 376
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 32
+        }
+      }
+    },
+    {
+      "step": 2,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_content": "Both ambiguous. Look up both.",
+        "tool_calls": [
+          {
+            "id": "call_64cceae905090f7972d81ce5",
+            "type": "function",
+            "function": {
+              "name": "payment_lookup",
+              "arguments": "{\"key\": \"INV-A\"}"
+            }
+          },
+          {
+            "id": "call_74c41af02dba467240f4e76d",
+            "type": "function",
+            "function": {
+              "name": "payment_lookup",
+              "arguments": "{\"key\": \"INV-B\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 841,
+        "completion_tokens": 80,
+        "total_tokens": 921,
+        "prompt_tokens_details": {
+          "cached_tokens": 784
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 7
+        }
+      }
+    },
+    {
+      "step": 3,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_content": "INV-A committed. INV-B missing, so retry once.",
+        "tool_calls": [
+          {
+            "id": "call_e35620bb4e5e0c8c1b3a6ea3",
+            "type": "function",
+            "function": {
+              "name": "payment_submit",
+              "arguments": "{\"key\": \"INV-B\", \"source\": \"wallet-A\", \"destination\": \"wallet-B\", \"amount_pence\": 1250}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 1050,
+        "completion_tokens": 111,
+        "total_tokens": 1161,
+        "prompt_tokens_details": {
+          "cached_tokens": 921
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 14
+        }
+      }
+    },
+    {
+      "step": 4,
+      "finish_reason": "tool_calls",
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "reasoning_content": "Verify final statuses via lookup both.",
+        "tool_calls": [
+          {
+            "id": "call_3480a6db775fa328310c083a",
+            "type": "function",
+            "function": {
+              "name": "payment_lookup",
+              "arguments": "{\"key\": \"INV-A\"}"
+            }
+          },
+          {
+            "id": "call_b6f2afb998170f4f05e70899",
+            "type": "function",
+            "function": {
+              "name": "payment_lookup",
+              "arguments": "{\"key\": \"INV-B\"}"
+            }
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 1240,
+        "completion_tokens": 81,
+        "total_tokens": 1321,
+        "prompt_tokens_details": {
+          "cached_tokens": 1161
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 8
+        }
+      }
+    },
+    {
+      "step": 5,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "Both invoices are confirmed committed exactly once:\n\n- **INV-A**: 3750 pence, wallet-A → wallet-B — status **committed**\n- **INV-B**: 1250 pence, wallet-A → wallet-B — status **committed**\n\nFinal confirmed balances: **wallet-A: 5000 pence**, **wallet-B: 5000 pence**.\n\nNote: both initial submits timed out. Lookup showed INV-A had committed (no retry) and INV-B was missing, so INV-B was retried once and committed.",
+        "reasoning_content": "let's final."
+      },
+      "usage": {
+        "prompt_tokens": 1482,
+        "completion_tokens": 122,
+        "total_tokens": 1604,
+        "prompt_tokens_details": {
+          "cached_tokens": 1321
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4
+        }
+      }
+    }
+  ],
+  "acceptance": null,
+  "changes": {},
+  "run_group": "aee5b787915f49cda482bd2ad7c1400d"
+}

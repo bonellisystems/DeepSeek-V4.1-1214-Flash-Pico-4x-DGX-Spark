@@ -1,0 +1,70 @@
+╭────────────────────────────────────────────────────────────────────────╮
+│                                                                        │
+│  R I G M A R K   //   AGENT WORKLOAD RECEIPT                           │
+│  BENCHMARKS LOCAL AI HOW CODING AGENTS ACTUALLY USE IT                 │
+│  ●  15/15 BASIC OUTPUT GATES PASSED                                    │
+│  INCOMPLETE SUITE: prefill, concurrency not measured                   │
+│                                                                        │
+├─ MODEL ────────────────────────────────────────────────────────────────┤
+│                                                                        │
+│  DeepSeek-V4.1-Flash-1214                                              │
+│                                                                        │
+├─ SINGLE STREAM ────────────────────────────────────────────────────────┤
+│                                                                        │
+│  WORKLOAD         tok/s       Range tok/s   Last (s)    Checks         │
+│  PROSE             86.8         82.6–92.4       21.0     ✓ 5/5         │
+│  CODE             132.0       125.3–139.4       31.7     ✓ 5/5         │
+│  STRUCTURED*      163.6       159.8–167.8        4.4     ✓ 5/5         │
+│                                                                        │
+│  * Predictable JSON ceiling; not general agent performance.            │
+│  Decode medians are estimates; rates include streamed reasoning.       │
+│                                                                        │
+├─ PREFILL ──────────────────────────────────────────────────────────────┤
+│                                                                        │
+│  NOT MEASURED: prefill skipped (--skip-prefill).                       │
+│                                                                        │
+├─ CAPPED CONCURRENT GENERATION ─────────────────────────────────────────┤
+│                                                                        │
+│  NOT MEASURED: concurrency skipped (--skip-concurrency).               │
+│                                                                        │
+├─ APPLIANCE ────────────────────────────────────────────────────────────┤
+│                                                                        │
+│  Hardware: 4x NVIDIA DGX Spark (GB10, 128 GB unified memory each, 512  │
+│    GB total)                                                           │
+│  Topology: TP=4 over switchless 4-node dual-rail ConnectX-7 RoCE v2    │
+│    ring                                                                │
+│  Checkpoint: deepseek-ai/DeepSeek-V4.1-Flash-1214 @ 8108c1f477ea       │
+│  Quantisation: DeepSeek-V4.1-Flash-1214 native FP8 dense + MXFP4 routed│
+│    experts as shipped (Pure-FP8 Native HQ: CERT=0 exact BF16 LM        │
+│    head/FP32 logits, WIDE_CERT=0, PF_MOE_DET=1 deterministic FP32 MoE  │
+│    combine + FP32 RS, DEC_FP4=0, DEC_GATE=0, WIDE_FP4=0,               │
+│    DEC_HADAMARD=0, FP4_MSE=0, PF_DENSE_FP4=0, PF_MOE_FP4=0,            │
+│    PF_ATTN32=1, PF_MOE_AT_BF16=0, PF_MOE_BF16RS=0, WIDE_BF16RS=0,      │
+│    PF_IDX_PRUNE=0, OEA=off, AWQ=off)                                   │
+│  KV cache: exact (native FP8 window + FP4 compressed KV as shipped)    │
+│  Engine: Bonelli Systems DeepSeek-V4.1-1214-Flash-Pico-4x-DGX-Spark    │
+│    Wave 6 Pure-FP8 Native HQ + CERT=0, PF_MOE_DET=1, CED_REPLAY_PAD=16,│
+│    WIDE_ROWS_MAXR=64, PF_YIELD_CHUNK=8192, LoopGuard short-visible fix │
+│    (f4aa862, CUDA 13.5.79 sm_121a, CUBIT_OPT_ENABLE=0)                 │
+│                                                                        │
+├─ SETTINGS ─────────────────────────────────────────────────────────────┤
+│                                                                        │
+│  SUITE: CUSTOM SETTINGS                                                │
+│  Changed: --skip-prefill                                               │
+│  Changed: --skip-concurrency                                           │
+│  REQUEST: {"reasoning_effort": "low"}                                  │
+│  Temperature 0.0 | top_p 1.0 | seed 20260905 | protocol 1.3.0          │
+│  Decode: 5 runs, 8192-token cap | Prefill: skipped, 3 pairs            │
+│  Concurrency: skipped, 3 rounds, 256-token cap; workload code          │
+│  Cache isolation: random-salt-per-pair                                 │
+│  Comparison ID: sparkmodelbench-v1                                     │
+│                                                                        │
+├─ RECEIPT ──────────────────────────────────────────────────────────────┤
+│                                                                        │
+│  SOURCE     git:946394fa53db  •  clean                                 │
+│  RIGMARK RELEASE: ahead of v0.0.4 (unreleased checkout)                │
+│  JSON sha256:6741951c673e603a…                                         │
+│  SHARE THE CARD • LINK THE JSON RECEIPT • #RIGMARK                     │
+│  github.com/alexellis/rigmark                                          │
+│                                                                        │
+╰────────────────────────────────────────────────────────────────────────╯
