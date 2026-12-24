@@ -2,9 +2,9 @@
 set -euo pipefail
 
 # Sanitized Wave 6 Unified Launch Script for 4x NVIDIA DGX Spark (GB10, sm_121a)
-# Wave 6 Phase M: W73 16U4_ALIGN16B native MoE layout (Apache-2.0 credit: Aldrise/aldrise-dsv41-spark)
 # Modes:
-#   --native (default): 100% strict-native exact-MoE / exact-KV (as_shipped: 0 FP4 target activations, OEA=off, CERT=0, W73)
+# Wave 6 Phase N3c: strict pure-FP32 W73 (STACK:0 var-wave) + PF_IDX_PRUNE=1/NTHRESH=262144 (0-ULP L2-4) + native WIDE_COST + KV_AG_FP8 + IDX_PREP_OV + ENG_AG_OV + ENGRAM_QD=512 + STREAM_SCAN=1 + CERT=2/WIDE_CERT=0 + native row-ms (Apache-2.0 credit: Aldrise/aldrise-dsv41-spark v2.0.1)
+#   --native (default): 100% strict-native exact-MoE / exact-KV (0 FP4 target activations, pure-FP32 W73 W2, OEA=off, 0-ULP CERT=2/WIDE_CERT=0)
 #   --turbo  (opt-in):  approximate speed mode (runtime MXFP4 + BF16RS + PF_IDX_PRUNE=2 + OEA=2,24,9)
 # Usage:
 #   start-1214-w6.sh [--native|--turbo] [start|stop|restart|status]
@@ -28,10 +28,10 @@ for arg in "$@"; do
 done
 
 export FLEET="${FLEET:-$HOME/ds1214/fleet.conf}"
-export DSGB10_ADDR="${DSGB10_ADDR:-127.0.0.1}"
+export DSGB10_ADDR="127.0.0.1 ${DSGB10_LAN_IP:-127.0.0.1}"
 export DSGB10_PORT="${DSGB10_PORT:-8888}"
 export DSGB10_PROD=1
-export DSGB10_KEY_FILE="${DSGB10_KEY_FILE:-$HOME/.ds1214_token}"
+export DSGB10_KEY_FILE="$HOME/api-key"
 export DSGB10_BIN="${DSGB10_BIN:-$HOME/ds1214/bin/dsgb10_rank}"
 export DSGB10_FRONT_BIN="${DSGB10_FRONT_BIN:-$HOME/ds1214/bin/dsfront}"
 export MIN_AVAIL_GIB="${MIN_AVAIL_GIB:-98}"
@@ -60,7 +60,7 @@ COMMON_ARGS="\
 --setenv DSGB10_FP8X=0 --setenv DSGB10_L2_PIN=0 \
 --setenv DSGB10_FUSED_AR_MHC=1 --setenv DSGB10_FUSED_AR_MHC_WIDE=0 --setenv DSGB10_KV_L2_PREFETCH=1 \
 --setenv DSGB10_ECOSPEC=0 --setenv DSGB10_OEA_CONF_EXACT=0 --setenv DSGB10_STRUCT_EXACT=0 \
---setenv DSGB10_WIDE_THRESH=0.05 --setenv DSGB10_WIDE_COST=16.0,2.40,60.0,0.35,224,0.28,0.030 \
+--setenv DSGB10_WIDE_THRESH=0.05 \
 --setenv DSGB10_WIDE_ROWS_MAXR=64 --setenv DSGB10_WIDE_ROWS_BITS=79 --setenv DSGB10_PF_FP8_BM32_MAXM=64 \
 --setenv DSGB10_PF_YIELD_CHUNK=8192 --setenv DSGB10_PF_YIELD_STEPS=1 \
 --setenv DSGB10_BATCH_PREFILL=1024,2 --setenv DSGB10_BATCH_PREFILL_WAIT_MS=14,8,45 --setenv DSGB10_BATCH_PREFILL_MINTOK=128 \
@@ -79,7 +79,7 @@ COMMON_ARGS="\
 --setenv DSGB10_SPILL_PEER_RAM=1 --setenv DSGB10_SPILL_PEER_MIB=512 \
 --setenv DSGB10_DRAFT_FP4=127 --setenv DSGB10_RING_DIRECT=3 --setenv DSGB10_RING_RSBAL=1 \
 --setenv DSGB10_DRAFT_MAX=7 --setenv DSGB10_DRAFT_MAXB=5 --setenv DSGB10_DRAFT_WIDE_ND=64:5,176:4,224:3 --setenv DSGB10_DRAFT_DYN=2 \
---spec-gate ratio --spec-row-ms 15.05,18.10,21.30,24.30,27.40,29.60,31.50,34.10 \
+--spec-gate ratio \
 --setenv DSGB10_THINK_EXACT=7 --setenv DSGB10_DSML_EXACT=1 --setenv DSGB10_THINK_EXACT_WIDE_MAXR=0 --setenv DSGB10_REUSE_EXACT=1 \
 --setenv DSGB10_HEADG=2 --setenv DSGB10_HEAD_GEMM=1 \
 --setenv DSGB10_WIDE_PIPE=4 --setenv DSGB10_WIDE_ATTN_PIPE=2 --setenv DSGB10_WIDE_PIPE_BLOCKS=12 \
@@ -90,24 +90,27 @@ COMMON_ARGS="\
 --setenv DSGB10_EXACT_SOLO=136 --setenv DSGB10_NORM_EXACT=1 --setenv DSGB10_WIDE_EXACT=95 --setenv DSGB10_WIDE_EXACT_MT=2 --setenv DSGB10_END_EARLY=1"
 
 if [ "$MODE" = "native" ]; then
-  echo "[MODE=NATIVE (as_shipped + W73 16U4_ALIGN16B): 0 FP4 target activations, OEA=off, CERT=0]"
-  # Optional faster FP32 atomic-strip path: PICO_EXTRA="--setenv DSGB10_PF_MOE_DET=0" (14.17K 128K / 12.81K 1M, non-deterministic float order)
+  echo "[MODE=NATIVE (Wave 6 6f46f96 strict pure-FP32 W73 + unified W13 / multi-part W2 + WS128 + PF_IDX_MODE=2 + CERT=2/WIDE_CERT=0): 0 FP4 target activations, OEA=off]"
   MODE_ARGS="\
---prefill-rows 16384 --snap-every 1024 --ring-cap 20971520 \
+--prefill-rows 32768 --snap-every 1024 --ring-cap 33554432 \
 --setenv DSGB10_MOE_W73=1 --setenv DSGB10_PF_FP8_AG_OVERLAP=2 \
---setenv DSGB10_W73_W2_TMP_BF16=1 --setenv DSGB10_W73_W2_COLD_W=1 \
---setenv DSGB10_RING_DIRECT_MAX=524288 --setenv DSGB10_PF_AG_CHUNK=4194304 \
+--setenv DSGB10_W73_W2_TMP_BF16=0 --setenv DSGB10_W73_W2_COLD_W=1 \
+--spec-row-ms 18.60,21.27,24.60,27.71,31.23,35.03,37.58,40.33 \
+--setenv DSGB10_WIDE_COST=19.0,2.53,68.4,0.483,320,0.205,0.030 \
+--setenv DSGB10_PF_KV_AG_FP8=1 --setenv DSGB10_PF_IDX_PREP_OV=1 --setenv DSGB10_PF_ENG_AG_OV=1 --setenv DSGB10_PF_ENG_GEMM_OV=0 --setenv DSGB10_W73_FUSE_HC_POST=0 --setenv DSGB10_ENGRAM_QD=512 --setenv DSGB10_ENGRAM_STREAM_SCAN=1 \
+--setenv DSGB10_RING_DIRECT_MAX=1048576 --setenv DSGB10_PF_AG_CHUNK=8388608 --setenv DSGB10_PF_AG_SLICES=4 \
 --setenv DSGB10_DEC_FP4=0 --setenv DSGB10_DEC_FP4_SKIP=0 --setenv DSGB10_DEC_GATE=0 --setenv DSGB10_WIDE_FP4=0 \
 --setenv DSGB10_FP4_MSE=0 --setenv DSGB10_DEC_HADAMARD=0 \
---setenv DSGB10_CERT=0 --setenv DSGB10_WIDE_CERT=0 \
+--setenv DSGB10_CERT=2 --setenv DSGB10_WIDE_CERT=0 \
 --setenv DSGB10_PF_ATTN32=1 --setenv DSGB10_PF_DENSE_FP4=0 --setenv DSGB10_PF_MOE_FP4=0 \
 --setenv DSGB10_PF_MOE_AT=20 --setenv DSGB10_PF_MOE_DET=1 --setenv DSGB10_PF_DOWN_REG_FP8=0 \
---setenv DSGB10_PF_MOE_AT_BF16=0 --setenv DSGB10_PF_MOE_BF16RS=0 --setenv DSGB10_PF_IDX_PRUNE=0 \
+--setenv DSGB10_PF_MOE_AT_BF16=0 --setenv DSGB10_PF_MOE_BF16RS=0 --setenv DSGB10_PF_FP8_WS128=1 --setenv DSGB10_PF_IDX_PRUNE=1 --setenv DSGB10_PF_IDX_NTHRESH=131072 --setenv DSGB10_PF_IDX_MODE=2 \
 --setenv DSGB10_WIDE_BF16RS=0"
 else
   echo "[MODE=TURBO (opt-in approximate): runtime MXFP4 + BF16RS + PF_IDX_PRUNE=2 + OEA=2,24,9]"
   MODE_ARGS="\
---prefill-rows 16384 --snap-every 1024 \
+--prefill-rows 16384 --snap-every 1024 --spec-row-ms 15.05,18.10,21.30,24.30,27.40,29.60,31.50,34.10 \
+--setenv DSGB10_WIDE_COST=16.0,2.40,60.0,0.35,224,0.28,0.030 \
 --setenv DSGB10_MOE_W73=0 \
 --setenv DSGB10_DEC_FP4=15 --setenv DSGB10_DEC_FP4_SKIP=2 --setenv DSGB10_DEC_GATE=1 --setenv DSGB10_WIDE_FP4=0 \
 --setenv DSGB10_FP4_MSE=2 --setenv DSGB10_DEC_HADAMARD=1 \

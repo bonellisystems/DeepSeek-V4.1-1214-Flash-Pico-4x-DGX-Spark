@@ -1,0 +1,68 @@
+{
+  "summary": {
+    "exact_texts": "3/8",
+    "first_token_exact": "6/8",
+    "token_match_rate": 0.5105,
+    "mean_prefix_kl": 0.010229,
+    "max_prefix_kl": 0.200443,
+    "mean_abs_lp_diff": 0.0238
+  },
+  "per_prompt": {
+    "math_modular": {
+      "exact_text": true,
+      "first_div_pos": 64,
+      "prefix_match": "64/64",
+      "mean_kl": 0.00766,
+      "max_lp_diff": 0.28787
+    },
+    "code_dijkstra": {
+      "exact_text": false,
+      "first_div_pos": 39,
+      "prefix_match": "39/64",
+      "mean_kl": 0.008049,
+      "max_lp_diff": 0.29929
+    },
+    "code_rust": {
+      "exact_text": false,
+      "first_div_pos": 0,
+      "prefix_match": "0/64",
+      "mean_kl": 0.078714,
+      "max_lp_diff": 0.15338
+    },
+    "json_struct": {
+      "exact_text": true,
+      "first_div_pos": 30,
+      "prefix_match": "30/30",
+      "mean_kl": 0.003785,
+      "max_lp_diff": 0.13115
+    },
+    "reasoning_logic": {
+      "exact_text": false,
+      "first_div_pos": 7,
+      "prefix_match": "7/64",
+      "mean_kl": 0.028013,
+      "max_lp_diff": 0.23774
+    },
+    "systems_cuda": {
+      "exact_text": false,
+      "first_div_pos": 0,
+      "prefix_match": "0/64",
+      "mean_kl": 0.018693,
+      "max_lp_diff": 0.09041
+    },
+    "sql_query": {
+      "exact_text": true,
+      "first_div_pos": 64,
+      "prefix_match": "64/64",
+      "mean_kl": 0.001555,
+      "max_lp_diff": 0.17923
+    },
+    "prose_physics": {
+      "exact_text": false,
+      "first_div_pos": 28,
+      "prefix_match": "28/64",
+      "mean_kl": 0.037159,
+      "max_lp_diff": 0.34758
+    }
+  }
+}

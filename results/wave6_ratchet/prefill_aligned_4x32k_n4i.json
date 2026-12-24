@@ -1,0 +1,98 @@
+{
+  "model": "DeepSeek-V4.1-Flash-1214",
+  "aligned": true,
+  "cold": [
+    {
+      "prompt_tokens": 16270,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 1.1788,
+      "prefill_tok_s": 13801.7,
+      "wall_s": 1.2257,
+      "target_depth": 15700,
+      "depth_label": "16K"
+    },
+    {
+      "prompt_tokens": 32669,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 1.8904,
+      "prefill_tok_s": 17282.0,
+      "wall_s": 1.9392,
+      "target_depth": 31500,
+      "depth_label": "32K"
+    },
+    {
+      "prompt_tokens": 65357,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 3.569,
+      "prefill_tok_s": 18312.3,
+      "wall_s": 3.6204,
+      "target_depth": 63000,
+      "depth_label": "64K"
+    },
+    {
+      "prompt_tokens": 130652,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 7.0405,
+      "prefill_tok_s": 18557.2,
+      "wall_s": 7.0944,
+      "target_depth": 126000,
+      "depth_label": "128K"
+    },
+    {
+      "prompt_tokens": 261471,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 14.2484,
+      "prefill_tok_s": 18351.0,
+      "wall_s": 14.3161,
+      "target_depth": 252000,
+      "depth_label": "256K"
+    },
+    {
+      "prompt_tokens": 522888,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 29.182,
+      "prefill_tok_s": 17918.1,
+      "wall_s": 29.2767,
+      "target_depth": 504000,
+      "depth_label": "512K"
+    },
+    {
+      "prompt_tokens": 1047914,
+      "cached_tokens": 0,
+      "completion_tokens": 2,
+      "ttft_s": 61.2145,
+      "prefill_tok_s": 17118.7,
+      "wall_s": 61.3785,
+      "target_depth": 1010000,
+      "depth_label": "1M"
+    }
+  ],
+  "warm": {
+    "prompt_tokens": 130654,
+    "cached_tokens": 130460,
+    "completion_tokens": 2,
+    "ttft_s": 0.1582,
+    "prefill_tok_s": 825851.7,
+    "wall_s": 0.2133,
+    "target_depth": 126000,
+    "depth_label": "128K"
+  },
+  "warm_points": [
+    {
+      "prompt_tokens": 130654,
+      "cached_tokens": 130460,
+      "completion_tokens": 2,
+      "ttft_s": 0.1582,
+      "prefill_tok_s": 825851.7,
+      "wall_s": 0.2133,
+      "target_depth": 126000,
+      "depth_label": "128K"
+    }
+  ]
+}
